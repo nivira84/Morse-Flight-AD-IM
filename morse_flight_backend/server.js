@@ -764,6 +764,72 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 
+// GET: Retrieve player's game statistics and history
+app.get('/api/sessions/my-sessions', authenticateToken, async (req, res) => {
+    try {
+        const playerId = req.user.player_id;
+
+        // Retrieve aggregate statistics from completed games
+        const [stats] = await promiseDb.execute(
+            `SELECT
+                COUNT(*) AS total_games,
+                COALESCE(MAX(score), 0) AS best_score,
+                COALESCE(ROUND(AVG(score), 2), 0) AS average_score,
+                COALESCE(
+                    ROUND(
+                        SUM(correct_answers) * 100.0 /
+                        NULLIF(SUM(correct_answers + incorrect_answers), 0),
+                        2
+                    ), 0
+                ) AS accuracy,
+                COALESCE(
+                    SUM(TIMESTAMPDIFF(SECOND, date_played, date_completed)),
+                    0
+                ) AS total_playtime_seconds
+             FROM game_sessions
+             WHERE player_id = ? AND status = 'Completed'`,
+            [playerId]
+        );
+
+        // Retrieve all game sessions for history
+        const [history] = await promiseDb.execute(
+            `SELECT
+                gs.session_id,
+                l.level_name AS difficulty,
+                gs.score,
+                gs.total_questions,
+                gs.correct_answers,
+                gs.incorrect_answers,
+                gs.status,
+                gs.date_played,
+                gs.date_completed,
+                CASE
+                    WHEN gs.date_completed IS NOT NULL
+                    THEN TIMESTAMPDIFF(SECOND, gs.date_played, gs.date_completed)
+                    ELSE TIMESTAMPDIFF(SECOND, gs.date_played, NOW())
+                END AS duration_seconds
+             FROM game_sessions gs
+             JOIN levels l ON gs.level_id = l.level_id
+             WHERE gs.player_id = ?
+             ORDER BY gs.date_played DESC`,
+            [playerId]
+        );
+
+        res.json({
+            message: 'Player statistics and game history retrieved successfully!',
+            statistics: stats[0],
+            history: history
+        });
+
+    } catch (error) {
+        console.error('Error retrieving player statistics:', error);
+
+        res.status(500).json({
+            message: 'Failed to retrieve player statistics and game history.'
+        });
+    }
+});
+
 // Start server
 const PORT = process.env.PORT || 3000;
 

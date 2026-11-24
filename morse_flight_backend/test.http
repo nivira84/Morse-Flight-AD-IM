@@ -272,4 +272,12 @@ Content-Type: application/json
 
 ### Test abandoning another player's session
 PATCH http://localhost:3000/api/sessions/3/abandon
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
+Authorization: Bearer YOUR_TOKEN_HERE
+
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "sazthecozy@gmail.com",
+    "password": "12345678"
+}
