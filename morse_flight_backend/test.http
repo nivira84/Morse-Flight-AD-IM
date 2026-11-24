@@ -1,0 +1,275 @@
+POST http://localhost:3000/api/sessions
+Content-Type: application/json
+
+{
+    "player_id": 1,
+    "level_id": 1
+}
+
+### Submit answer - Question 1
+POST http://localhost:3000/api/sessions/3/answer
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "-.-. / .--."
+}
+
+### Submit answer - Question 2 (Incorrect)
+POST http://localhost:3000/api/sessions/3/answer
+Content-Type: application/json
+
+{
+    "question_number": 2,
+    "player_answer": ".- / .-"
+}
+
+### Submit duplicate answer - Question 1
+POST http://localhost:3000/api/sessions/3/answer
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "-.-. / .--."
+}
+
+
+### Question 3
+POST http://localhost:3000/api/sessions/3/answer
+Content-Type: application/json
+
+{
+    "question_number": 3,
+    "player_answer": "--.- / .--."
+}
+
+### Question 4
+POST http://localhost:3000/api/sessions/3/answer
+Content-Type: application/json
+
+{
+    "question_number": 4,
+    "player_answer": "--.- / -."
+}
+
+### Question 5
+POST http://localhost:3000/api/sessions/3/answer
+Content-Type: application/json
+
+{
+    "question_number": 5,
+    "player_answer": "-.- / --."
+}
+
+### Get completed game results - Session 3
+GET http://localhost:3000/api/sessions/3/results
+
+### Create a fresh game session for transaction testing
+POST http://localhost:3000/api/sessions
+Content-Type: application/json
+
+{
+    "player_id": 1,
+    "level_id": 1
+}
+
+### Submit correct answer - Session 4, Question 1
+POST http://localhost:3000/api/sessions/4/answer
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "-... / -"
+}
+
+### Duplicate answer test - Session 4, Question 1
+POST http://localhost:3000/api/sessions/4/answer
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "-... / -"
+}
+
+### Test invalid question number
+POST http://localhost:3000/api/sessions/4/answer
+Content-Type: application/json
+
+{
+    "question_number": 6,
+    "player_answer": "-... / -"
+}
+
+### Abandon game session 4
+PATCH http://localhost:3000/api/sessions/4/abandon
+
+### Try to abandon completed session 3
+PATCH http://localhost:3000/api/sessions/3/abandon
+
+### Get all difficulty levels
+GET http://localhost:3000/api/levels
+
+### Create Medium game session
+POST http://localhost:3000/api/sessions
+Content-Type: application/json
+
+{
+    "player_id": 1,
+    "level_id": 2
+}
+
+### Create Hard game session
+POST http://localhost:3000/api/sessions
+Content-Type: application/json
+
+{
+    "player_id": 1,
+    "level_id": 3
+}
+
+### Register a new player
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "player_one",
+    "email": "playerone@morseflight.com",
+    "password": "morseflight123"
+}
+
+### Login an existing player
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "playerone@morseflight.com",
+    "password": "morseflight123"
+}
+
+### Login with incorrect password
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "playerone@morseflight.com",
+    "password": "wrongpassword123"
+}
+
+### Create session without authentication
+POST http://localhost:3000/api/sessions
+Content-Type: application/json
+
+{
+    "level_id": 3
+}
+
+### Create session with authentication
+POST http://localhost:3000/api/sessions
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2MDk3MywiZXhwIjoxNzk1ODY1NzczfQ.k0F0bu6ZJcAlVJyQZTdASsd0LhtFb4gVpX6OYAGvexg
+Content-Type: application/json
+
+{
+    "level_id": 3
+}
+
+### Submit answer with authentication
+POST http://localhost:3000/api/sessions/7/answer
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2MDk3MywiZXhwIjoxNzk1ODY1NzczfQ.k0F0bu6ZJcAlVJyQZTdASsd0LhtFb4gVpX6OYAGvexg
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "..."
+}
+
+### Retrieve results with authentication
+GET http://localhost:3000/api/sessions/7/results
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2MDk3MywiZXhwIjoxNzk1ODY1NzczfQ.k0F0bu6ZJcAlVJyQZTdASsd0LhtFb4gVpX6OYAGvexg
+
+### Abandon game session with authentication
+PATCH http://localhost:3000/api/sessions/7/abandon
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2MDk3MywiZXhwIjoxNzk1ODY1NzczfQ.k0F0bu6ZJcAlVJyQZTdASsd0LhtFb4gVpX6OYAGvexg
+
+### Test registration with missing fields
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "",
+    "email": "",
+    "password": ""
+}
+
+### Test duplicate email registration
+POST http://localhost:3000/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "another_player",
+    "email": "playerone@morseflight.com",
+    "password": "Password123!"
+}
+
+### Test login with incorrect password
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "playerone@morseflight.com",
+    "password": "WrongPassword123!"
+}
+
+### Test invalid level ID
+POST http://localhost:3000/api/sessions
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
+Content-Type: application/json
+
+{
+    "level_id": 999
+}
+
+### Test invalid session ID
+POST http://localhost:3000/api/sessions/abc/answer
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": ".-"
+}
+
+### Test invalid Morse characters
+POST http://localhost:3000/api/sessions/7/answer
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "ABC123"
+}
+
+### Test game session creation without authentication
+POST http://localhost:3000/api/sessions
+Content-Type: application/json
+
+{
+    "level_id": 1
+}
+
+### Test accessing another player's results
+GET http://localhost:3000/api/sessions/3/results
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
+
+### Test submitting answer to another player's session
+POST http://localhost:3000/api/sessions/3/answer
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": ".-"
+}
+
+### Test abandoning another player's session
+PATCH http://localhost:3000/api/sessions/3/abandon
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
