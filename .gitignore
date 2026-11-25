@@ -26,3 +26,15 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 '@ | Set-Content .gitignore
+# Flutter generated files
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/build/
+**/coverage/
+
+# Android local configuration
+**/local.properties
+**/key.properties
+**/.gradle/

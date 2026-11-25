@@ -23,7 +23,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/branding/
-    - database/morse_flight_latest.sql
 
 flutter_launcher_icons:
   android: true

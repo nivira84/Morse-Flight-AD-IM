@@ -43,6 +43,25 @@ app.get('/api/levels', (req, res) => {
     });
 });
 
+
+// GET all Morse code letters
+app.get('/api/morse-letters', async (req, res) => {
+    try {
+        const [results] = await promiseDb.query(
+            'SELECT letter, morse_code FROM morse_letters ORDER BY letter ASC'
+        );
+
+        res.json(results);
+
+    } catch (err) {
+        console.error('Error fetching Morse letters:', err.message);
+
+        res.status(500).json({
+            message: 'Failed to retrieve Morse letters'
+        });
+    }
+});
+
 // POST: Create a new game session
 app.post('/api/sessions', authenticateToken, async (req, res) => {
     let transactionStarted = false;
