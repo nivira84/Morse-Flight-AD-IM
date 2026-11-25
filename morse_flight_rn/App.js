@@ -1,15 +1,40 @@
+
 import React, { useEffect, useState } from 'react';
 import {
-  SafeAreaView, View, Text, TextInput, TouchableOpacity,
-  ScrollView, StyleSheet, ActivityIndicator, StatusBar, Platform
+  View, Text, TextInput, TouchableOpacity, ScrollView,
+  SafeAreaView, StyleSheet, ActivityIndicator, Platform
 } from 'react-native';
 
-const API_URL = Platform.OS === 'web'
+const API = Platform.OS === 'web'
   ? 'http://localhost:3000'
   : 'http://10.0.2.2:3000';
 
+const COLORS = {
+  bg: '#0B1220',
+  panel: '#131E33',
+  gold: '#FFB020',
+  blue: '#4FC3F7',
+  green: '#3DDC84',
+  red: '#FF5252',
+  white: '#FFFFFF',
+  muted: '#7D8BA6',
+};
+
+const MORSE = {
+  A: '.-', B: '-...', C: '-.-.', D: '-..', E: '.',
+  F: '..-.', G: '--.', H: '....', I: '..', J: '.---',
+  K: '-.-', L: '.-..', M: '--', N: '-.', O: '---',
+  P: '.--.', Q: '--.-', R: '.-.', S: '...', T: '-',
+  U: '..-', V: '...-', W: '.--', X: '-..-',
+  Y: '-.--', Z: '--..',
+};
+
+const showMorse = s => String(s || '')
+  .replace(/\./g, '•')
+  .replace(/-/g, '—');
+
 export default function App() {
-  const [screen, setScreen] = useState('login');
+  const [screen, setScreen] = useState('auth');
   const [mode, setMode] = useState('login');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -19,44 +44,31 @@ export default function App() {
   const [levels, setLevels] = useState([]);
   const [level, setLevel] = useState(null);
   const [session, setSession] = useState(null);
-  const [questionIndex, setQuestionIndex] = useState(0);
+  const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState('');
   const [results, setResults] = useState(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  // BACKEND REQUEST
-  async function api(path, options = {}, authToken = token) {
-    let response;
+  const question = session?.questions?.[index];
 
-    try {
-      response = await fetch(API_URL + path, {
-        ...options,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-          ...options.headers,
-        },
-      });
-    } catch (error) {
-      console.log('ACTUAL API ERROR:', error);
-      console.log('ERROR MESSAGE:', error.message);
+  // BACKEND CONNECTION
+  async function api(path, options = {}, auth = token) {
+    const res = await fetch(API + path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(auth ? { Authorization: `Bearer ${auth}` } : {}),
+      },
+    });
 
-      throw new Error(error.message);
-    }
-
-    const data = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(data.message || 'Request failed.');
-    }
-
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Error(data.message || 'Request failed');
     return data;
   }
 
-  // LOAD LEVELS
-  async function loadLevels() {
-    const data = await api('/api/levels', {}, '');
+  async function loadLevels(auth = '') {
+    const data = await api('/api/levels', {}, auth);
     setLevels(Array.isArray(data) ? data : data.levels || []);
   }
 
@@ -66,19 +78,8 @@ export default function App() {
 
   // LOGIN / REGISTER
   async function authenticate() {
-    setError('');
-
-    if (!email.trim() || !password) {
-      setError('Enter your email and password.');
-      return;
-    }
-
-    if (mode === 'register' && !username.trim()) {
-      setError('Enter your username.');
-      return;
-    }
-
     setLoading(true);
+    setError('');
 
     try {
       if (mode === 'register') {
@@ -95,9 +96,9 @@ export default function App() {
 
       setToken(data.token);
       setPlayer(data.player);
-      await loadLevels();
+      await loadLevels(data.token);
       setScreen('home');
-
+      setPassword('');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -106,26 +107,23 @@ export default function App() {
   }
 
   // START GAME
-  async function startGame(selectedLevel) {
+  async function startGame(item) {
     setLoading(true);
     setError('');
 
     try {
       const data = await api('/api/sessions', {
         method: 'POST',
-        body: JSON.stringify({ level_id: selectedLevel.level_id }),
+        body: JSON.stringify({ level_id: item.level_id }),
       });
 
-      if (!data.session_id || !data.questions?.length) {
-        throw new Error('No questions received from backend.');
-      }
+      if (!data.questions?.length) throw Error('No questions received.');
 
-      setLevel(selectedLevel);
+      setLevel(item);
       setSession(data);
-      setQuestionIndex(0);
+      setIndex(0);
       setAnswer('');
       setScreen('game');
-
     } catch (e) {
       setError(e.message);
     } finally {
@@ -135,12 +133,7 @@ export default function App() {
 
   // SUBMIT ANSWER
   async function submitAnswer() {
-    if (!answer.trim()) {
-      setError('Enter your Morse code first.');
-      return;
-    }
-
-    const question = session.questions[questionIndex];
+    if (!answer.trim()) return setError('Enter your Morse code.');
 
     setLoading(true);
     setError('');
@@ -158,17 +151,15 @@ export default function App() {
       );
 
       if (data.session_completed) {
-        const finalResults = await api(
+        const final = await api(
           `/api/sessions/${session.session_id}/results`
         );
-
-        setResults(finalResults);
+        setResults(final);
         setScreen('results');
       } else {
-        setQuestionIndex(index => index + 1);
+        setIndex(i => i + 1);
         setAnswer('');
       }
-
     } catch (e) {
       setError(e.message);
     } finally {
@@ -176,324 +167,387 @@ export default function App() {
     }
   }
 
-  // REUSABLE BUTTON
-  function Button({ title, onPress, secondary = false }) {
+  // REUSABLE UI
+  function Button({ title, onPress, outline = false, color }) {
     return (
       <TouchableOpacity
-        style={[styles.button, secondary && styles.secondary]}
+        style={[
+          s.button,
+          outline && s.outline,
+          color && { backgroundColor: color },
+        ]}
         onPress={onPress}
         disabled={loading}
       >
-        <Text style={[styles.buttonText, secondary && styles.secondaryText]}>
+        <Text style={[
+          s.buttonText,
+          outline && { color: COLORS.white },
+        ]}>
           {title}
         </Text>
       </TouchableOpacity>
     );
   }
 
-  const question = session?.questions?.[questionIndex];
+  function Panel({ children }) {
+    return <View style={s.panel}>{children}</View>;
+  }
+
+  function Header() {
+    return (
+      <View style={{ alignItems: 'center', marginBottom: 25 }}>
+        <Text style={{ color: COLORS.gold, fontSize: 45 }}>✈</Text>
+        <Text style={s.logo}>MORSE FLIGHT</Text>
+        <Text style={s.muted}>AIR TRAFFIC CONTROL · MORSE TRAINER</Text>
+      </View>
+    );
+  }
+
+  // MAIN SCREENS
+  function AuthScreen() {
+    return (
+      <Panel>
+        <Header />
+        <Text style={s.heading}>
+          {mode === 'login' ? 'PILOT LOGIN' : 'CREATE ACCOUNT'}
+        </Text>
+
+        {mode === 'register' && (
+          <TextInput
+            style={s.input}
+            placeholder="Username"
+            placeholderTextColor={COLORS.muted}
+            value={username}
+            onChangeText={setUsername}
+          />
+        )}
+
+        <TextInput
+          style={s.input}
+          placeholder="Email"
+          placeholderTextColor={COLORS.muted}
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+
+        <TextInput
+          style={s.input}
+          placeholder="Password"
+          placeholderTextColor={COLORS.muted}
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
+
+        <Button
+          title={mode === 'login' ? 'LOGIN' : 'REGISTER'}
+          onPress={authenticate}
+        />
+
+        <Button
+          outline
+          title={mode === 'login' ? 'CREATE ACCOUNT' : 'BACK TO LOGIN'}
+          onPress={() => setMode(mode === 'login' ? 'register' : 'login')}
+        />
+      </Panel>
+    );
+  }
+
+  function HomeScreen() {
+    return (
+      <Panel>
+        <Header />
+        <Text style={s.heading}>
+          WELCOME, {player?.username || 'PILOT'}
+        </Text>
+        <Text style={s.muted}>SELECT DIFFICULTY</Text>
+
+        {levels.map(item => (
+          <Button
+            key={item.level_id}
+            title={`${item.level_name} · ${item.required_letters} LETTERS`}
+            color={level?.level_id === item.level_id
+              ? COLORS.green : '#202C42'}
+            onPress={() => setLevel(item)}
+          />
+        ))}
+
+        <Button
+          title="START SHIFT"
+          onPress={() => level && startGame(level)}
+        />
+
+        <Button outline title="MORSE CHART" onPress={() => setScreen('chart')} />
+        <Button outline title="TUTORIAL" onPress={() => setScreen('tutorial')} />
+        <Button outline title="LOG OUT" onPress={() => {
+          setToken('');
+          setPlayer(null);
+          setLevel(null);
+          setScreen('auth');
+        }} />
+      </Panel>
+    );
+  }
+
+  function GameScreen() {
+    if (!question) return null;
+
+    const incoming = question.plane_direction === 'Landing';
+
+    return (
+      <Panel>
+        <Text style={s.muted}>
+          AIRCRAFT {index + 1} / {session.questions.length}
+        </Text>
+
+        <Text style={[s.heading, { color: incoming ? COLORS.blue : COLORS.gold }]}>
+          {incoming ? '🛬 LANDING' : '🛫 TAKEOFF'}
+        </Text>
+
+        <View style={s.sky}>
+          <Text style={{ fontSize: 55 }}>✈</Text>
+          <Text style={s.muted}>MORSE FLIGHT AIRSPACE</Text>
+        </View>
+
+        <Text style={s.muted}>DECODE THESE LETTERS</Text>
+        <Text style={s.signal}>
+          {question.letters.split('').join('   ')}
+        </Text>
+
+        <Text style={s.answer}>
+          {showMorse(answer) || 'YOUR TRANSMISSION'}
+        </Text>
+
+        <View style={s.row}>
+          <View style={{ flex: 1 }}>
+            <Button title="DOT  •" onPress={() => setAnswer(a => a + '.')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button title="DASH  —" onPress={() => setAnswer(a => a + '-')} />
+          </View>
+        </View>
+
+        <Button title="NEXT LETTER  /" onPress={() => setAnswer(a => a + ' / ')} />
+        <Button outline title="CLEAR" onPress={() => setAnswer('')} />
+        <Button title="TRANSMIT" color={COLORS.green} onPress={submitAnswer} />
+      </Panel>
+    );
+  }
+
+  function ResultsScreen() {
+    return (
+      <Panel>
+        <Header />
+        <Text style={s.heading}>MISSION COMPLETE</Text>
+        <Text style={s.score}>
+          {results?.score ?? 0} / {results?.total_questions ?? 5}
+        </Text>
+
+        <Text style={s.muted}>
+          CORRECT: {results?.correct_answers ?? 0}
+        </Text>
+        <Text style={s.muted}>
+          INCORRECT: {results?.incorrect_answers ?? 0}
+        </Text>
+
+        {(results?.questions || []).map((item, i) => (
+          <View key={i} style={s.review}>
+            <Text style={s.white}>
+              AIRCRAFT {item.question_number}: {item.letters}
+            </Text>
+            <Text style={s.muted}>
+              Your answer: {item.player_answer || 'No answer'}
+            </Text>
+            <Text style={{
+              color: item.is_correct ? COLORS.green : COLORS.red,
+              fontWeight: 'bold',
+            }}>
+              {item.is_correct ? 'CORRECT' : 'INCORRECT'}
+            </Text>
+          </View>
+        ))}
+
+        <Button title="RETURN HOME" onPress={() => {
+          setSession(null);
+          setResults(null);
+          setScreen('home');
+        }} />
+      </Panel>
+    );
+  }
+
+  function ChartScreen() {
+    return (
+      <Panel>
+        <Text style={s.heading}>MORSE CODE CHART</Text>
+        <View style={s.chart}>
+          {Object.entries(MORSE).map(([letter, code]) => (
+            <View key={letter} style={s.chartCell}>
+              <Text style={s.white}>{letter}</Text>
+              <Text style={{ color: COLORS.blue }}>
+                {showMorse(code)}
+              </Text>
+            </View>
+          ))}
+        </View>
+        <Button title="BACK" onPress={() => setScreen('home')} />
+      </Panel>
+    );
+  }
+
+  function TutorialScreen() {
+    return (
+      <Panel>
+        <Text style={s.heading}>QUICK TUTORIAL</Text>
+        {[
+          '01 · Read the aircraft landing or takeoff request.',
+          '02 · Decode the displayed letters.',
+          '03 · Enter dots and dashes in the correct order.',
+          '04 · Use NEXT LETTER to separate characters.',
+          '05 · Transmit your answer.',
+        ].map(item => (
+          <Text key={item} style={s.tutorial}>{item}</Text>
+        ))}
+        <Button title="BACK" onPress={() => setScreen('home')} />
+      </Panel>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" />
+    <SafeAreaView style={s.container}>
+      <ScrollView contentContainerStyle={s.page}>
+        {screen === 'auth' && <AuthScreen />}
+        {screen === 'home' && <HomeScreen />}
+        {screen === 'game' && <GameScreen />}
+        {screen === 'results' && <ResultsScreen />}
+        {screen === 'chart' && <ChartScreen />}
+        {screen === 'tutorial' && <TutorialScreen />}
 
-      <ScrollView contentContainerStyle={styles.page}>
-        <Text style={styles.logo}>✈ MORSE FLIGHT</Text>
-
-        {/* LOGIN / REGISTER */}
-        {(screen === 'login') && (
-          <>
-            <Text style={styles.heading}>
-              {mode === 'login' ? 'Pilot Login' : 'Create Account'}
-            </Text>
-
-            {mode === 'register' && (
-              <TextInput
-                style={styles.input}
-                placeholder="Username"
-                placeholderTextColor="#aaa"
-                value={username}
-                onChangeText={setUsername}
-              />
-            )}
-
-            <TextInput
-              style={styles.input}
-              placeholder="Email"
-              placeholderTextColor="#aaa"
-              autoCapitalize="none"
-              value={email}
-              onChangeText={setEmail}
-            />
-
-            <TextInput
-              style={styles.input}
-              placeholder="Password"
-              placeholderTextColor="#aaa"
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
-
-            <Button
-              title={loading ? 'PLEASE WAIT...' : mode.toUpperCase()}
-              onPress={authenticate}
-            />
-
-            <Button
-              secondary
-              title={mode === 'login' ? 'CREATE ACCOUNT' : 'BACK TO LOGIN'}
-              onPress={() => {
-                setMode(mode === 'login' ? 'register' : 'login');
-                setError('');
-              }}
-            />
-          </>
-        )}
-
-        {/* HOME */}
-        {screen === 'home' && (
-          <>
-            <Text style={styles.heading}>
-              Welcome, {player?.username || 'Pilot'}
-            </Text>
-
-            <Text style={styles.subtitle}>Choose Difficulty</Text>
-
-            {levels.map(item => (
-              <Button
-                key={item.level_id}
-                title={`${item.level_name} - ${item.required_letters} Letters`}
-                onPress={() => startGame(item)}
-              />
-            ))}
-
-            <Button
-              secondary
-              title="LOG OUT"
-              onPress={() => {
-                setToken('');
-                setPlayer(null);
-                setScreen('login');
-              }}
-            />
-          </>
-        )}
-
-        {/* GAME */}
-        {screen === 'game' && (
-          <>
-            <Text style={styles.heading}>
-              {level?.level_name} Training
-            </Text>
-
-            {question && (
-              <>
-                <Text style={styles.subtitle}>
-                  Question {questionIndex + 1} of {session.questions.length}
-                </Text>
-
-                <Text style={styles.heading}>
-                  {question.plane_direction === 'Landing'
-                    ? '🛬 LANDING'
-                    : '🛫 TAKEOFF'}
-                </Text>
-
-                <Text style={styles.subtitle}>
-                  Decode these letters:
-                </Text>
-
-                <Text style={styles.signal}>
-                  {question.letters.split('').join('   ')}
-                </Text>
-
-                <Text style={styles.answer}>
-                  {answer || 'Your Morse code appears here'}
-                </Text>
-
-                <View style={styles.row}>
-                  <View style={styles.half}>
-                    <Button title="DOT  •" onPress={() => setAnswer(a => a + '.')} />
-                  </View>
-                  <View style={styles.half}>
-                    <Button title="DASH  −" onPress={() => setAnswer(a => a + '-')} />
-                  </View>
-                </View>
-
-                <Button
-                  title="NEXT LETTER  /"
-                  onPress={() => setAnswer(a => a + ' / ')}
-                />
-
-                <Button
-                  secondary
-                  title="CLEAR"
-                  onPress={() => setAnswer('')}
-                />
-
-                <Button
-                  title="SUBMIT ANSWER"
-                  onPress={submitAnswer}
-                />
-              </>
-            )}
-          </>
-        )}
-
-        {/* RESULTS */}
-        {screen === 'results' && (
-          <>
-            <Text style={styles.heading}>Mission Complete!</Text>
-
-            <Text style={styles.score}>
-              Score: {results?.score ?? 0} / {results?.total_questions ?? 5}
-            </Text>
-
-            <Text style={styles.subtitle}>
-              Correct: {results?.correct_answers ?? 0}
-            </Text>
-
-            <Text style={styles.subtitle}>
-              Incorrect: {results?.incorrect_answers ?? 0}
-            </Text>
-
-            {(results?.questions || []).map((item, index) => (
-              <View key={index} style={styles.review}>
-                <Text style={styles.reviewTitle}>
-                  Question {item.question_number}
-                </Text>
-                <Text style={styles.subtitle}>{item.letters}</Text>
-                <Text style={styles.subtitle}>
-                  Your answer: {item.player_answer || 'No answer'}
-                </Text>
-                <Text style={{
-                  color: item.is_correct ? '#59d8c8' : '#ff8585',
-                  fontWeight: 'bold',
-                }}>
-                  {item.is_correct ? 'CORRECT' : 'INCORRECT'}
-                </Text>
-              </View>
-            ))}
-
-            <Button
-              title="RETURN HOME"
-              onPress={() => {
-                setSession(null);
-                setResults(null);
-                setScreen('home');
-              }}
-            />
-          </>
-        )}
-
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-
-        {loading && (
-          <ActivityIndicator color="#59d8c8" style={{ margin: 15 }} />
-        )}
+        {!!error && <Text style={s.error}>{error}</Text>}
+        {loading && <ActivityIndicator color={COLORS.gold} size="large" />}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-// DESIGN
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#071321',
-  },
-  page: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 22,
+// COMPACT DESIGN STYLES
+const s = StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.bg },
+  page: { flexGrow: 1, justifyContent: 'center', padding: 16 },
+  panel: {
+    backgroundColor: COLORS.panel,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#29364C',
+    padding: 18,
+    marginBottom: 15,
   },
   logo: {
-    color: '#59d8c8',
-    fontSize: 27,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 30,
+    color: COLORS.white,
+    fontSize: 29,
+    fontWeight: '900',
+    letterSpacing: 3,
   },
   heading: {
-    color: 'white',
-    fontSize: 23,
-    fontWeight: 'bold',
+    color: COLORS.white,
+    fontSize: 21,
+    fontWeight: '900',
+    textAlign: 'center',
     marginVertical: 15,
-    textAlign: 'center',
   },
-  subtitle: {
-    color: '#aab8c8',
+  muted: {
+    color: COLORS.muted,
+    textAlign: 'center',
     marginVertical: 8,
-    textAlign: 'center',
+    fontSize: 12,
   },
+  white: { color: COLORS.white, fontWeight: 'bold' },
   input: {
-    backgroundColor: '#14283b',
-    color: 'white',
-    padding: 15,
-    borderRadius: 9,
+    backgroundColor: COLORS.bg,
+    color: COLORS.white,
+    padding: 14,
+    borderRadius: 10,
     marginVertical: 7,
   },
   button: {
-    backgroundColor: '#20aaa6',
-    padding: 15,
-    borderRadius: 9,
+    backgroundColor: COLORS.gold,
+    padding: 14,
+    borderRadius: 11,
     alignItems: 'center',
     marginVertical: 6,
   },
-  buttonText: {
-    color: '#061923',
-    fontWeight: 'bold',
-  },
-  secondary: {
+  outline: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#466075',
+    borderColor: COLORS.gold,
   },
-  secondaryText: {
-    color: 'white',
+  buttonText: {
+    color: '#111827',
+    fontWeight: '900',
+    letterSpacing: 1,
   },
-  signal: {
-    color: 'white',
-    fontSize: 38,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginVertical: 25,
-  },
-  answer: {
-    color: '#59d8c8',
-    backgroundColor: '#14283b',
-    padding: 17,
-    borderRadius: 9,
-    fontSize: 19,
+  sky: {
+    height: 135,
+    backgroundColor: '#0F2A4A',
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
     marginVertical: 15,
   },
-  row: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  half: {
-    flex: 1,
-  },
-  score: {
-    color: '#59d8c8',
-    fontSize: 30,
+  signal: {
+    color: COLORS.blue,
+    fontSize: 27,
     textAlign: 'center',
     fontWeight: 'bold',
+    marginVertical: 15,
+  },
+  answer: {
+    color: COLORS.white,
+    backgroundColor: COLORS.bg,
+    padding: 16,
+    borderRadius: 10,
+    textAlign: 'center',
+    fontSize: 19,
+    marginVertical: 10,
+  },
+  row: { flexDirection: 'row', gap: 10 },
+  score: {
+    color: COLORS.gold,
+    fontSize: 42,
+    fontWeight: '900',
+    textAlign: 'center',
   },
   review: {
-    backgroundColor: '#14283b',
-    padding: 15,
-    borderRadius: 9,
-    marginVertical: 6,
+    backgroundColor: COLORS.bg,
+    padding: 12,
+    borderRadius: 10,
+    marginVertical: 5,
   },
-  reviewTitle: {
-    color: '#59d8c8',
-    fontWeight: 'bold',
+  chart: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  chartCell: {
+    width: '23%',
+    backgroundColor: COLORS.bg,
+    padding: 10,
+    alignItems: 'center',
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  tutorial: {
+    color: COLORS.white,
+    backgroundColor: COLORS.bg,
+    padding: 13,
+    borderRadius: 9,
+    marginVertical: 5,
   },
   error: {
-    color: '#ff8585',
+    color: COLORS.red,
     textAlign: 'center',
-    marginTop: 15,
+    padding: 10,
   },
 });
-
