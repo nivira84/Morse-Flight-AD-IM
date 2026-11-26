@@ -250,43 +250,49 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
         // Validate player answer
         if (
             typeof player_answer !== 'string' ||
-            !player_answer.trim() ||
             player_answer.length > 100
         ) {
             return res.status(400).json({
-                message: 'Player answer must be a valid Morse code string  with a maximum of 100 characters.'
+                message: 'Player answer must be a valid string with a maximum of 100 characters.'
             });
         }
 
         // Normalize player answer
-        const normalizedAnswer = player_answer
-            .trim()
-            .split('/')
-            .map(group => group.trim())
-            .join(' / ')
-            .split(' ')
-            .filter(word => word !== '')
-            .join(' ');
+        const normalizedAnswer = player_answer.trim()
+            ?  player_answer
+                .trim()
+                .split('/')
+                .map(group => group.trim())
+                .join(' / ')
+                .split(' ')
+                .filter(word => word !== '')
+                .join(' ')
+            : '';
 
-        // Validate Morse code format
-        const morseGroups = normalizedAnswer.split('/');
+        // Validate Morse code format only when an answer is provided
+        if (normalizedAnswer !== '') {
+            const morseGroups = normalizedAnswer.split('/');
 
-        const isValidMorse = morseGroups.every(group => {
-            const trimmedGroup = group.trim();
+            const isValidMorse = morseGroups.every(group => {
+                const trimmedGroup = group.trim();
 
-        return (
-                trimmedGroup.length > 0 &&
-                [...trimmedGroup].every(symbol =>
-                    symbol === '.' || symbol === '-'
-                )
-            );
-        });
+                return (
+                    trimmedGroup.length > 0 &&
+                    [...trimmedGroup].every(symbol =>
+                        symbol === '.' || symbol === '-'
+                    )
+                );
+            });
 
-    if (!isValidMorse || !normalizedAnswer.includes('.') && !normalizedAnswer.includes('-')) {
-        return res.status(400).json({
-            message: 'Invalid Morse code format. Use dots, dashes, and forward slashes only.'
-        });
-    }
+             if (
+                !isValidMorse ||
+                (!normalizedAnswer.includes('.') && !normalizedAnswer.includes('-'))
+            ) {
+                return res.status(400).json({
+                    message: 'Invalid Morse code format. Use dots, dashes, and forward slashes only.'
+             });
+            }
+        }
 
         // Start database transaction
         await promiseDb.beginTransaction();
@@ -625,6 +631,7 @@ app.patch('/api/sessions/:session_id/abandon', authenticateToken, async (req, re
     }
 });
 
+
 // POST: Register a new player
 app.post('/api/auth/register', async (req, res) => {
     try {
@@ -830,6 +837,7 @@ app.get('/api/sessions/my-sessions', authenticateToken, async (req, res) => {
              FROM game_sessions gs
              JOIN levels l ON gs.level_id = l.level_id
              WHERE gs.player_id = ?
+                AND gs.status = 'Completed'
              ORDER BY gs.date_played DESC`,
             [playerId]
         );

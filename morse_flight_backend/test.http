@@ -281,3 +281,42 @@ Content-Type: application/json
     "email": "sazthecozy@gmail.com",
     "password": "12345678"
 }
+
+### Get All Flight History
+GET http://localhost:3000/api/sessions/history
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
+
+### Get All Flight History
+GET http://localhost:3000/api/sessions/history
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjIsImlhdCI6MTc5NTI2NjYzMiwiZXhwIjoxNzk1ODcxNDMyfQ.R8--rd5Tj6IOOVordGpAdoZgEdvOZh-u7aeEgDjrsPk
+
+### Login
+POST http://localhost:3000/api/login
+Content-Type: application/json
+
+{
+    "username": "saz",
+    "password": "12345678"
+}
+
+### Login
+POST http://localhost:3000/api/login
+Content-Type: application/json
+
+{
+    "email": "sazthecozy@gmail.com",
+    "password": "12345678"
+}
+
+### Login
+POST http://localhost:3000/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "sazthecozy@gmail.com",
+    "password": "12345678"
+}
+
+### Get All Flight History
+GET http://localhost:3000/api/sessions/my-sessions
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwbGF5ZXJfaWQiOjQsImlhdCI6MTc5NTcwMjU2NywiZXhwIjoxNzk2MzA3MzY3fQ.Z6rI0HkWCRSLJo0Y1-rsubo1qVsInZUrFnllbgDn-dY
