@@ -22,7 +22,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/branding/
+    - "assets/towerinterior.png"
 
 flutter_launcher_icons:
   android: true

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   BackHandler,
   Easing,
@@ -16,7 +17,7 @@ import {
   Image,
 } from 'react-native';
 
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 
 
 // ============================================================================
@@ -149,6 +150,26 @@ const DIFFICULTIES: DifficultyConfig[] = [
     timeLimit: 20,
   },
 ];
+
+const LEVEL_META: Record<
+  DifficultyKey,
+  { icon: keyof typeof MaterialIcons.glyphMap; color: string; role: string }
+> = {
+  easy:      { icon: 'flight-land',   color: '#4CD08A', role: 'Student controller' },
+  normal:    { icon: 'radar',         color: '#FFB300', role: 'Certified controller' },
+  difficult: { icon: 'local-airport', color: '#FF6B6B', role: 'Chief of the tower' },
+};
+
+function KeyHint({ k, label }: { k: string; label: string }) {
+  return (
+    <View style={styles.lvlKeyHint}>
+      <View style={styles.lvlKeyBox}>
+        <Text style={styles.lvlKeyChar}>{k}</Text>
+      </View>
+      <Text style={styles.lvlKeyLabel}>{label}</Text>
+    </View>
+  );
+}
 
 
 // ============================================================================
@@ -319,6 +340,52 @@ function AnimatedTowerArt({ compact = false }: { compact?: boolean }) {
           <View style={styles.runwayDash} />
         </View>
       </View>
+    </View>
+  );
+}
+
+function DriftingPlane() {
+  const progress = useRef(new Animated.Value(0)).current;
+  const [panelWidth, setPanelWidth] = useState<number>(360);
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: 14000,
+        easing: Easing.linear,
+        useNativeDriver: Platform.OS !== 'web',
+      })
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [progress]);
+
+  const PLANE_SIZE = 46;
+  const translateX = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-PLANE_SIZE - 20, panelWidth + 20],
+  });
+  // gentle up/down bob while it crosses
+  const translateY = progress.interpolate({
+    inputRange: [0, 0.25, 0.5, 0.75, 1],
+    outputRange: [0, -8, 0, 8, 0],
+  });
+
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      onLayout={(e) => setPanelWidth(e.nativeEvent.layout.width)}
+    >
+      <Animated.Text
+        style={[
+          styles.driftingPlane,
+          { transform: [{ translateX }, { translateY }, { rotate: '-14deg' }] },
+        ]}
+      >
+        ✈
+      </Animated.Text>
     </View>
   );
 }
@@ -555,6 +622,7 @@ export default function App() {
   // Gameplay State
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyConfig>(DIFFICULTIES[1]);
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [morseRefVisible, setMorseRefVisible] = useState<boolean>(false);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [userInput, setUserInput] = useState<string>('');
   const [score, setScore] = useState<number>(0);
@@ -958,7 +1026,7 @@ setScreen('game');
     <ScrollView contentContainerStyle={styles.loginScrollContainer} bounces={false}>
       <View style={[styles.loginWrapper, isWideScreen && styles.loginWrapperWide]}>
         <View style={[styles.loginPanel, isWideScreen && styles.loginPanelWide]}>
-          <Text style={styles.topPlaneIcon}>✈</Text>
+          <DriftingPlane /> 
 
           <Text style={styles.brandTitleTeal}>MORSE FLIGHT</Text>
           <Text style={styles.loginSubtitle}>Pilot Login</Text>
@@ -1056,33 +1124,84 @@ setScreen('game');
   // ==========================================================================
   // RENDER SCREEN 2: HOME / MAIN MENU (Inside ATC Tower Backdrop)
   // ==========================================================================
-  const renderHomeScreen = () => (
-    <View style={styles.homeContainer}>
-      <ControlTowerInteriorBackdrop />
-
-      <View style={styles.topBar}>
-        <TouchableOpacity onPress={handleLogout} style={styles.topBarBtn}>
-          <Text style={styles.homeTopText}>← Back</Text>
-        </TouchableOpacity>
-
-        <Text style={styles.pilotBadge}>Tower Officer: {pilotName}</Text>
-
-        <TouchableOpacity onPress={async() => {
-        await loadGameHistory(); setHistoryModalVisible(true)}}
-        style={styles.topBarBtn} 
-        accessibilityLabel="Game history"
+const renderWingsButton = () => (
+  <TouchableOpacity
+    onPress={async () => {
+      await loadGameHistory();
+      setHistoryModalVisible(true);
+    }}
+    style={styles.topBarBtn}
+    accessibilityLabel="Game history"
   >
-        <View style={styles.pilotWings}>
-        <View style={styles.wingLeft} />
-        <View style={styles.wingsCenter}>
+    <View style={styles.pilotWings}>
+      <View style={styles.wingLeft} />
+      <View style={styles.wingsCenter}>
         <Text style={styles.wingsPlane}>✈</Text>
+      </View>
+      <View style={styles.wingRight} />
     </View>
-        <View style={styles.wingRight} />
+  </TouchableOpacity>
+);
+
+const renderHistoryModal = () => (
+  <Modal visible={historyModalVisible} transparent animationType="slide">
+    <View style={styles.modalOverlay}>
+      <View style={styles.modalCard}>
+        <Text style={styles.modalTitle}>Flight & Game History</Text>
+        <ScrollView style={{ maxHeight: 260, width: '100%' }}>
+          {gameHistory.map((item) => (
+            <View key={item.id} style={styles.historyRow}>
+              <View>
+                <Text style={styles.historyDiff}>{item.difficulty} Mode</Text>
+                <Text style={styles.historyDate}>{item.date}</Text>
+              </View>
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={styles.historyScore}>{item.score} pts</Text>
+                <Text style={styles.historyDate}>
+                  {item.correctCount}/{item.totalQuestions} cleared
+                </Text>
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+        <TouchableOpacity
+          style={[styles.primaryTealBtn, { marginTop: 14 }]}
+          onPress={() => setHistoryModalVisible(false)}
+        >
+          <Text style={styles.primaryTealBtnText}>Close</Text>
+        </TouchableOpacity>
+      </View>
     </View>
-    </TouchableOpacity>
+  </Modal>
+);
+
+  const renderHomeScreen = () => (
+  <View style={styles.homeContainer}>
+    <ControlTowerInteriorBackdrop />
+
+    {/* Top Bar */}
+    <View style={styles.topBar}>
+      <Text style={styles.pilotBadge}>Tower Officer: {pilotName}</Text>
+
+      <TouchableOpacity
+        onPress={async () => {
+          await loadGameHistory();
+          setHistoryModalVisible(true);
+        }}
+        style={styles.topBarBtn}
+        accessibilityLabel="Game history"
+      >
+        <View style={styles.pilotWings}>
+          <View style={styles.wingLeft} />
+          <View style={styles.wingsCenter}>
+            <Text style={styles.wingsPlane}>✈</Text>
+          </View>
+          <View style={styles.wingRight} />
+        </View>
+      </TouchableOpacity>
     </View>
 
-      <View style={[styles.homeCenterContent, { paddingBottom: height * 0.3 }]}>
+    <View style={[styles.homeCenterContent, { paddingBottom: height * 0.3 }]}>
         <Text style={styles.morseTitleBanner}>-- --- .-. ... . / ..-. .-.. .. --. .... -</Text>
         <Text style={styles.homeMainTitle}>MORSE FLIGHT</Text>
         <Text style={styles.homeTagline}>Transmit in Morse. Guide the skies.</Text>
@@ -1140,63 +1259,111 @@ setScreen('game');
   // RENDER SCREEN 3: CHOOSE DIFFICULTY
   // ==========================================================================
  const renderDifficultyScreen = () => (
-  <View style={[styles.navyScreenContainer, { flex: 1, backgroundColor: 'transparent' }]}>
-
-    {/* Background Image */}
+  <View style={styles.lvlScreen}>
     <Image
       source={require('./assets/towerinterior.png')}
-      style={{
-        position: 'absolute',
-        width: '100%',
-        height: '100%',
-      }}
+      style={styles.lvlBg}
       resizeMode="cover"
     />
+    {/* tint over the image: lower the last number for less tint */}
+    <View style={styles.lvlVeil} pointerEvents="none" />
 
     <View style={styles.topBar}>
-      <TouchableOpacity
-        onPress={() => setScreen('home')}
-        style={styles.topBarBtn}
-      >
-        <Ionicons name="home" size={24} color="#FFFFFF" />
+      <TouchableOpacity onPress={() => setScreen('home')} style={styles.topBarBtn}>
+        <Text style={styles.homeTopText}>← Back</Text>
       </TouchableOpacity>
+      <Text style={styles.pilotBadge}>Tower Officer: {pilotName}</Text>
+      {renderWingsButton()}
     </View>
 
-    <ScrollView contentContainerStyle={styles.difficultyContent}>
-      <Text style={styles.brandTitleTealLarge}>MORSE FLIGHT</Text>
-      <Text style={styles.chooseDifficultySubtitle}>Choose difficulty</Text>
+    {renderHistoryModal()}
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+    <ScrollView contentContainerStyle={styles.lvlContent}>
+      <View style={styles.lvlColumn}>
+        <Text style={styles.lvlWelcome}>Welcome, {pilotName}</Text>
+        <Text style={styles.lvlIntro}>
+          Guide each plane by transmitting the correct Morse signal.{'\n'}
+          Send letters in exact order. 5 planes per flight.
+        </Text>
 
-      <View style={[styles.diffRow, isWideScreen && styles.diffRowWide]}>
-        {DIFFICULTIES.slice(0, 2).map((diff) => (
-          <TouchableOpacity
-            key={diff.key}
-            style={[styles.difficultyCard, isWideScreen && styles.difficultyCardWide]}
-            onPress={() => startGameWithDifficulty(diff)}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.difficultyCardTitle}>
-              {diff.label} - {diff.lettersCount} letters
-            </Text>
-            <Text style={styles.difficultyCardMorse}>{diff.morseHint}</Text>
-          </TouchableOpacity>
-        ))}
+        <View style={styles.lvlPanel}>
+          <KeyHint k="V" label="DOT  ·" />
+          <KeyHint k="N" label="DASH  —" />
+        </View>
+
+        <Text style={styles.lvlSectionLabel}>SELECT DIFFICULTY</Text>
+
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+        {DIFFICULTIES.map((diff) => {
+          const meta = LEVEL_META[diff.key];
+          return (
+            <TouchableOpacity
+              key={diff.key}
+              style={[styles.lvlCard, { borderColor: meta.color + '80' }]}
+              onPress={() => startGameWithDifficulty(diff)}
+              activeOpacity={0.85}
+              disabled={loading}
+            >
+              <View style={[styles.lvlIconCircle, { backgroundColor: meta.color + '2E' }]}>
+                <MaterialIcons name={meta.icon} size={28} color={meta.color} />
+              </View>
+
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.lvlCardTitle, { color: meta.color }]}>
+                  {diff.label.toUpperCase()}
+                </Text>
+                <Text style={styles.lvlCardSub}>
+                  {meta.role} · transmit {diff.lettersCount} letters per plane
+                </Text>
+              </View>
+
+              {loading ? (
+                <ActivityIndicator color="#FFFFFF" />
+              ) : (
+                <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+              )}
+            </TouchableOpacity>
+          );
+        })}
+
+        <TouchableOpacity style={styles.lvlRefBtn} onPress={() => setMorseRefVisible(true)}>
+          <Ionicons name="book-outline" size={18} color="#FFB300" />
+          <Text style={styles.lvlRefBtnText}>Morse code reference</Text>
+        </TouchableOpacity>
       </View>
-
-      <TouchableOpacity
-        style={[styles.difficultyCard, styles.difficultCardCenter]}
-        onPress={() => startGameWithDifficulty(DIFFICULTIES[2])}
-        activeOpacity={0.85}
-      >
-        <Text style={styles.difficultyCardTitle}>
-          {DIFFICULTIES[2].label} - {DIFFICULTIES[2].lettersCount} letters
-        </Text>
-        <Text style={styles.difficultyCardMorse}>
-          {DIFFICULTIES[2].morseHint}
-        </Text>
-      </TouchableOpacity>
     </ScrollView>
+
+    {/* Morse reference */}
+    <Modal
+      visible={morseRefVisible}
+      transparent
+      animationType="slide"
+      onRequestClose={() => setMorseRefVisible(false)}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalCard}>
+          <Text style={styles.modalTitle}>Morse Code Reference</Text>
+          <ScrollView
+            style={{ maxHeight: 360, width: '100%' }}
+            contentContainerStyle={styles.lvlMorseGrid}
+          >
+            {Object.entries(MORSE_MAP).map(([letter, code]) => (
+              <View key={letter} style={styles.lvlMorseCell}>
+                <Text style={styles.lvlMorseLetter}>{letter}</Text>
+                <Text style={styles.lvlMorseCode}>{showMorse(code)}</Text>
+              </View>
+            ))}
+          </ScrollView>
+          <TouchableOpacity
+            style={[styles.primaryTealBtn, { marginTop: 14 }]}
+            onPress={() => setMorseRefVisible(false)}
+          >
+            <Text style={styles.primaryTealBtnText}>Close</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
   </View>
 );
 
@@ -1613,6 +1780,7 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',   // new
   },
   loginPanelWide: {
     flex: 0.45,
@@ -1626,13 +1794,13 @@ const styles = StyleSheet.create({
     flex: 0.55,
     minHeight: '100%',
   },
-  topPlaneIcon: {
-    alignSelf: 'flex-start',
-    fontSize: 46,
-    color: COLORS.teal,
-    marginBottom: 8,
-    transform: [{ rotate: '12deg' }],
-  },
+  driftingPlane: {
+  position: 'absolute',
+  top: '27%',
+  left: 0,
+  fontSize: 46,
+  color: COLORS.teal,
+},
   brandTitleTeal: {
     fontSize: 32,
     fontWeight: '800',
@@ -2337,6 +2505,60 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     letterSpacing: 1.5,
   },
+
+    lvlScreen: { flex: 1, backgroundColor: '#1B3140' },
+  lvlBg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  lvlVeil: {
+  position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
+  backgroundColor: 'rgba(11,18,32,0.45)',
+},
+  lvlContent: { padding: 16, paddingBottom: 32, alignItems: 'center' },
+  lvlColumn: { width: '100%'},
+  lvlWelcome: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
+  lvlIntro: { color: 'rgba(255,255,255,0.7)', marginTop: 4, marginBottom: 16, lineHeight: 20 },
+  lvlPanel: {
+    flexDirection: 'row',
+    gap: 12,
+    backgroundColor: '#14233B',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    padding: 16,
+  },
+  lvlKeyHint: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  lvlKeyBox: {
+    width: 28, height: 28, borderRadius: 6,
+    backgroundColor: '#1B3050', borderWidth: 1, borderColor: '#FFB300',
+    alignItems: 'center', justifyContent: 'center',
+  },
+  lvlKeyChar: { color: '#FFB300', fontWeight: '700' },
+  lvlKeyLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 11, flexShrink: 1 },
+  lvlSectionLabel: { color: '#4FC3F7', letterSpacing: 2, marginTop: 20, marginBottom: 10 },
+  lvlCard: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#14233B', borderRadius: 16, borderWidth: 1,
+    padding: 16, marginBottom: 12,
+  },
+  lvlIconCircle: {
+    width: 52, height: 52, borderRadius: 26,
+    alignItems: 'center', justifyContent: 'center', marginRight: 14,
+  },
+  lvlCardTitle: { fontSize: 18, fontWeight: '700', letterSpacing: 1.5 },
+  lvlCardSub: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginTop: 2 },
+  lvlRefBtn: {
+    height: 48, borderRadius: 24, borderWidth: 1, borderColor: '#FFB300',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 8, marginTop: 12,
+  },
+  lvlRefBtnText: { color: '#FFB300' },
+  lvlMorseGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
+  lvlMorseCell: {
+    width: '30%', backgroundColor: '#1B3050', borderRadius: 12,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
+    paddingVertical: 8, alignItems: 'center',
+  },
+  lvlMorseLetter: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
+  lvlMorseCode: { color: '#4FC3F7', fontSize: 16, letterSpacing: 3 },
 
   // --- SCREEN 4: GAMEPLAY ---
   scoreBadge: {
