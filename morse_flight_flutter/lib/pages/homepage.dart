@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../game_history.dart';
 import 'dart:math' as math;
+import 'game.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
 
 
 
@@ -159,6 +162,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
  // ── Top bar: Tower Officer badge | Wings ────────────────────────────
+
 Widget _topBar(String name) {
   return Padding(
     padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
@@ -168,20 +172,20 @@ Widget _topBar(String name) {
         if (_showLevels)
           InkWell(
             onTap: () => setState(() => _showLevels = false),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              child: Text(
-                '← Back',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 6,
+              ),
+              child: SvgPicture.asset(
+                'assets/left_plane.svg',
+                width: 36,
+                height: 36,
               ),
             ),
           )
         else
-          const SizedBox(width: 64),
+          const SizedBox(width: 32),
 
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -214,6 +218,7 @@ Widget _topBar(String name) {
   );
 }
 
+
   // ── Welcome view: title + START / EXIT ──────────────────────────────
   Widget _welcomeView() {
     final height = MediaQuery.sizeOf(context).height;
@@ -223,6 +228,7 @@ Widget _topBar(String name) {
       child: Center(
         child: SingleChildScrollView(
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text(
@@ -308,6 +314,7 @@ Widget _topBar(String name) {
       children: [
         Text(
           'Welcome, $name',
+          textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
@@ -317,6 +324,7 @@ Widget _topBar(String name) {
         const Text(
           'Guide each plane by transmitting the correct Morse signal.\n'
           'Send letters in exact order. 5 planes per flight.',
+          textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 16),

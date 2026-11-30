@@ -12,7 +12,7 @@ class AuthScreen extends StatefulWidget {
 
 class _AuthScreenState extends State<AuthScreen>
     with TickerProviderStateMixin {
-  // ── Palette (taken from the React design) ───────────────────────────
+  // ── Palette───
   static const _navy = Color(0xFF102533);
   static const _teal = Color(0xFF1DA59E);
   static const _fieldFill = Color(0xFF465B6B);
@@ -416,122 +416,136 @@ class _AuthScreenState extends State<AuthScreen>
     );
   }
 
-  Widget _terminalBuilding() {
-    Widget windowRow() => Row(
-          children: List.generate(5, (i) {
-            return Expanded(
-              child: Container(
-                height: 24,
-                margin: EdgeInsets.only(right: i == 4 ? 0 : 35 / 3),
-                decoration: BoxDecoration(
-                  color: _terminalWindow,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            );
-          }),
-        );
-
-    return Container(
-      height: 110,
-      padding: const EdgeInsets.fromLTRB(16, 26, 16, 0),
-      decoration: const BoxDecoration(
-        color: _terminal,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Column(
-            children: [
-              windowRow(),
-              const SizedBox(height: 10),
-              windowRow(),
-            ],
-          ),
-          // Door
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Container(
-                width: 44,
-                height: 26,
-                decoration: const BoxDecoration(
-                  color: _dark,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(6)),
-                ),
+  
+Widget _terminalBuilding() {
+  Widget windowRow() => Row(
+        children: List.generate(5, (i) {
+          return Expanded(
+            child: Container(
+              height: 32,
+              margin: EdgeInsets.only(right: i == 4 ? 0 : 35 / 3),
+              decoration: BoxDecoration(
+                color: _terminalWindow,
+                borderRadius: BorderRadius.circular(3),
               ),
             ),
-          ),
-        ],
+          );
+        }),
+      );
+
+  return Container(
+    height: 150,
+    padding: const EdgeInsets.fromLTRB(20, 32, 20, 0),
+    decoration: const BoxDecoration(
+      color: _terminal,
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(10),
       ),
-    );
-  }
-
-  Widget _controlTower() {
-    const shaftHeight = 220.0;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
+    ),
+    child: Stack(
+      clipBehavior: Clip.none,
       children: [
-        // Antenna
-        Container(width: 3, height: 34, color: _dark),
-        // Roof
-        Container(
-          width: 104,
-          height: 16,
-          decoration: const BoxDecoration(
-            color: _dark,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(8)),
-          ),
+        Column(
+          children: [
+            windowRow(),
+            const SizedBox(height: 14),
+            windowRow(),
+          ],
         ),
-        // Cab with 3 windows
-        Container(
-          width: 92,
-          height: 36,
-          decoration: const BoxDecoration(
-            color: _towerFrame,
-            borderRadius: BorderRadius.vertical(
-              bottom: Radius.circular(2),
-            ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(
-              3,
-              (_) => Container(
-                width: 22,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: _towerGlass,
-                  borderRadius: BorderRadius.circular(2),
+
+        // Larger entrance
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: Container(
+              width: 54,
+              height: 34,
+              decoration: const BoxDecoration(
+                color: _dark,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(7),
                 ),
               ),
             ),
-          ),
-        ),
-        // Shaft with teal band
-        Container(
-          width: 46,
-          height: shaftHeight,
-          color: _towerShaft,
-          child: Stack(
-            children: [
-              Positioned(
-                top: 50,
-                left: 0,
-                right: 0,
-                child: Container(height: 20, color: _teal),
-              ),
-            ],
           ),
         ),
       ],
-    );
-  }
+    ),
+  );
+}
+
+
+  
+Widget _controlTower() {
+  const shaftHeight = 280.0;
+
+  return Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      // Antenna
+      Container(width: 5, height: 44, color: _dark),
+
+      // Roof
+      Container(
+        width: 160,
+        height: 20,
+        decoration: const BoxDecoration(
+          color: _dark,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(10),
+          ),
+        ),
+      ),
+
+      // Cab with 3 larger windows
+      Container(
+        width: 145,
+        height: 54,
+        decoration: const BoxDecoration(
+          color: _towerFrame,
+          borderRadius: BorderRadius.vertical(
+            bottom: Radius.circular(3),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: List.generate(
+            3,
+            (_) => Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: _towerGlass,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
+        ),
+      ),
+
+      // Wider shaft with teal band
+      Container(
+        width: 68,
+        height: shaftHeight,
+        color: _towerShaft,
+        child: Stack(
+          children: [
+            Positioned(
+              top: 65,
+              left: 0,
+              right: 0,
+              child: Container(height: 26, color: _teal),
+            ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
 
   Widget _runway() {
     return Container(
@@ -630,8 +644,8 @@ class _AuthScreenState extends State<AuthScreen>
                   // Control tower (centred at 85.6% of the width)
                   Positioned(
                     bottom: runwayHeight,
-                    left: w * 0.856 - 52,
-                    width: 104,
+                    left: w * 0.856 - 80,
+                    width: 160,
                     child: Center(child: _controlTower()),
                   ),
 

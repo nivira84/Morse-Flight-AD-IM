@@ -7,11 +7,11 @@ import 'package:flutter/services.dart';
 
 import '../app.dart';
 
+import 'package:flutter_svg/flutter_svg.dart';
+
 // ============================================================================
 // GAME SCREEN
-// Flutter port of renderGameScreen() / GameFlightScene from the React Native
-// app (morse_flight_rn/App.tsx). Colours, sizes and behaviour follow the RN
-// version one-to-one.
+// Flutter port of renderGameScreen() 
 // ============================================================================
 
 // Colours (GAME + COLORS constants from App.tsx)
@@ -223,7 +223,7 @@ class _GameFlightScene extends StatefulWidget {
 class _GameFlightSceneState extends State<_GameFlightScene>
     with TickerProviderStateMixin {
   static const double _sceneHeight = 260;
-  static const int _landingMs = 8000; // slow landing
+  static const int _landingMs = 10000; // slow landing
 
   // Stars: [left %, top %, size]
   static const List<List<double>> _stars = [
@@ -1019,18 +1019,22 @@ class _GameScreenState extends State<GameScreen> {
         children: [
           _Tap(
             onTap: _confirmAbandon,
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-              child: Text(
-                '← Back',
-                style: TextStyle(
-                  color: _G.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+              vertical: 6,
+              horizontal: 8,
             ),
+          child: SvgPicture.asset(
+            'assets/left_plane.svg',
+          width: 36,
+          height: 36,
+          colorFilter: const ColorFilter.mode(
+            _G.white,
+            BlendMode.srcIn,
           ),
+        ),
+      ),
+    ),
           Text(
             '$_levelLabel · ${_index + 1}/${questions.length}',
             style: const TextStyle(
