@@ -18,6 +18,17 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Health check (does not expose database credentials).
+app.get('/health', async (req, res) => {
+    try {
+        await promiseDb.query('SELECT 1');
+        res.json({ status: 'ok', server: 'running', database: 'connected' });
+    } catch (error) {
+        console.error('Health check database error:', error.message);
+        res.status(503).json({ status: 'error', server: 'running', database: 'disconnected' });
+    }
+});
+
 // Main route
 app.get('/', (req, res) => {
     res.json({
@@ -860,8 +871,10 @@ app.get('/api/sessions/my-sessions', authenticateToken, async (req, res) => {
 // Start server
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Morse Flight API is running on port ${PORT}`);
+    console.log(`Local test: http://localhost:${PORT}`);
+    console.log(`Health check: http://localhost:${PORT}/health`);
 });
 
 
