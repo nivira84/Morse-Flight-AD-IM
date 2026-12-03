@@ -178,6 +178,7 @@ function KeyHint({ k, label }: { k: string; label: string }) {
 const API =
   Platform.OS === 'web'
     ? 'https://morse-flight-backend.onrender.com'
+    : 'https://morse-flight-ad-frontend.onrender.com/';
     : 'http://10.0.2.2:3000';
 
 // ============================================================================
