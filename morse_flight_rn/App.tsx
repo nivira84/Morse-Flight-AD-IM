@@ -175,9 +175,10 @@ function KeyHint({ k, label }: { k: string; label: string }) {
 // 2. BACKEND / DATABASE SERVICE HOOKS (Real backend, same endpoints as the original App.js)
 // ============================================================================
 
-// Same backend address as the original App.js (do not change)
 const API =
-  Platform.OS === 'web' ? 'http://localhost:3000' : 'http://10.0.2.2:3000';
+  Platform.OS === 'web'
+    ? 'https://morse-flight-backend.onrender.com'
+    : 'http://10.0.2.2:3000';
 
 // ============================================================================
 // 3. HELPERS (questions now come from the server)
