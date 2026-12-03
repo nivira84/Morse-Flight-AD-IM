@@ -73,6 +73,7 @@ app.get('/api/morse-letters', async (req, res) => {
 // POST: Create a new game session
 app.post('/api/sessions', authenticateToken, async (req, res) => {
     let transactionStarted = false;
+    let connection = null;
 
     try {
         const { level_id } = req.body;
@@ -111,8 +112,11 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
             });
         }
 
+        // Get a dedicated database connection
+        connection = await promiseDb.getConnection();
+
         // Start database transaction
-        await promiseDb.beginTransaction();
+        await connection.beginTransaction();
         transactionStarted = true;
 
         // Generate 5 questions
@@ -121,7 +125,7 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
         );
 
         // Create game session
-        const [sessionResult] = await promiseDb.execute(
+        const [sessionResult] = await connection.execute(
             `INSERT INTO game_sessions
             (player_id, level_id, total_questions)
             VALUES (?, ?, ?)`,
@@ -132,7 +136,7 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
 
 
         // Get all Morse alphabet letter IDs
-        const [letterRows] = await promiseDb.execute(
+        const [letterRows] = await connection.execute(
             'SELECT letter_id, letter FROM morse_letters'
         );
 
@@ -147,7 +151,7 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
         for (const question of questions) {
 
             // Insert question into morse_questions
-            const [questionResult] = await promiseDb.execute(
+            const [questionResult] = await connection.execute(
                 `INSERT INTO morse_questions
                 (level_id, plane_direction)
                 VALUES (?, ?)`,
@@ -165,7 +169,7 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
                     throw new Error(`Letter ${letter} not found in database.`);
                 }
 
-                await promiseDb.execute(
+                await connection.execute(
                     `INSERT INTO questions_letters
                     (question_id, letter_id, sequence_position)
                     VALUES (?, ?, ?)`,
@@ -174,7 +178,7 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
             }
 
             // Connect question to the game session
-            await promiseDb.execute(
+            await connection.execute(
                 `INSERT INTO session_questions
                 (session_id, question_id, question_number)
                 VALUES (?, ?, ?)`,
@@ -184,7 +188,7 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
 
 
         // Commit transaction
-        await promiseDb.commit();
+        await connection.commit();
         transactionStarted = false;
 
         // Send response
@@ -198,21 +202,25 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
 
     
         } catch (error) {
-            // Roll back transaction if something fails
-            if (transactionStarted) {
-                await promiseDb.rollback();
-                transactionStarted = false;
+            if (transactionStarted && connection) {
+        try {
+            await connection.rollback();
+        } catch (rollbackError) {
+            console.error('Transaction rollback failed:', rollbackError);
+        }
+    }
+
+    console.error('Error creating game session:', error);
+
+    res.status(500).json({
+        message: 'Failed to create game session.'
+    });
+        } finally {
+            if (connection) {
+                connection.release();
             }
-
-            console.error('Error creating game session:', error);
-
-            res.status(500).json({
-                message: 'Failed to create game session.'
-            });
         }
     });
-
-
 
 // POST: Submit an answer
 app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res) => {
@@ -871,4 +879,3 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Morse Flight API is running on port ${PORT}`);
 });
-
