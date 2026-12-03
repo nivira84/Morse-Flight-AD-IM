@@ -18,6 +18,7 @@ const app = express();
 app.use(cors({
     origin: [
         'https://morseflight.onrender.com',
+        'https://morseflightweb.onrender.com',
         'http://localhost:3000'
     ]
 }));
