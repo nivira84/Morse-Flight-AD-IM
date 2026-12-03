@@ -176,9 +176,8 @@ function KeyHint({ k, label }: { k: string; label: string }) {
 // 2. BACKEND / DATABASE SERVICE HOOKS (Real backend, same endpoints as the original App.js)
 // ============================================================================
 
-const API = (
-  process.env.EXPO_PUBLIC_API_URL || 'https://morse-flight-backend.onrender.com'
-).replace(/\/+$/, '');
+const API =
+Platform.OS === 'web' ? 'https://morseflight.onrender.com' : 'https://morseflight.onrender.com';
 
 // ========================================
 // 3. HELPERS (questions now come from the server)
