@@ -1,9 +1,13 @@
+
 const mysql = require('mysql2');
 
 const required = ['DB_HOST', 'DB_USER', 'DB_NAME'];
 const missing = required.filter((key) => !process.env[key]);
+
 if (missing.length) {
-  throw new Error(`Missing database configuration: ${missing.join(', ')}. Check morse_flight_backend/.env.`);
+  throw new Error(
+    `Missing database configuration: ${missing.join(', ')}. Check morse_flight_backend/.env.`
+  );
 }
 
 const db = mysql.createPool({
@@ -17,15 +21,19 @@ const db = mysql.createPool({
   queueLimit: 0,
   enableKeepAlive: true,
   keepAliveInitialDelay: 0,
+  ssl: {
+    minVersion: 'TLSv1.2'
+  }
 });
 
-// Fail early with a useful message when MySQL is unavailable.
+// Test the database connection.
 db.getConnection((error, connection) => {
   if (error) {
     console.error('MySQL connection failed:', error.message);
-    console.error('Check that MySQL is running and your .env database settings are correct.');
+    console.error('Check your database settings and .env file.');
     return;
   }
+
   console.log('Connected to Morse Flight database!');
   connection.release();
 });

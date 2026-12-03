@@ -1,8 +1,7 @@
-const express = require('express');
-const cors = require('cors');
-app.use(cors({ origin: ["https://morseflight.onrender.com", "http://localhost:3000"] }));
 require('dotenv').config();
 
+const express = require('express');
+const cors = require('cors');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -16,8 +15,15 @@ const { generateQuestions } = require('./utils/questionGenerator');
 const app = express();
 
 // Middleware
-app.use(cors());
+app.use(cors({
+    origin: [
+        'https://morseflight.onrender.com',
+        'http://localhost:3000'
+    ]
+}));
 app.use(express.json());
+
+// Main route
 
 // Main route
 app.get('/', (req, res) => {
@@ -864,5 +870,4 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Morse Flight API is running on port ${PORT}`);
 });
-
 
