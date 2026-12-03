@@ -2,12 +2,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  SafeAreaView, StyleSheet, ActivityIndicator, Platform
+  SafeAreaView, StyleSheet, ActivityIndicator
 } from 'react-native';
 
-const API = Platform.OS === 'web'
-  ? 'http://localhost:3000'
-  : 'http://10.0.2.2:3000';
+const API = (
+  process.env.EXPO_PUBLIC_API_URL || 'https://morse-flight-backend.onrender.com'
+).replace(/\/+$/, '');
 
 const COLORS = {
   bg: '#0B1220',

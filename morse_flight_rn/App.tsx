@@ -19,6 +19,7 @@ import {
 
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 
+
 // ============================================================================
 // 1. TYPES & CONSTANTS
 // ============================================================================
@@ -175,13 +176,11 @@ function KeyHint({ k, label }: { k: string; label: string }) {
 // 2. BACKEND / DATABASE SERVICE HOOKS (Real backend, same endpoints as the original App.js)
 // ============================================================================
 
-const API =
-  Platform.OS === 'web'
-    ? 'https://morse-flight-backend.onrender.com'
-    : 'https://morse-flight-ad-frontend.onrender.com/';
-    : 'http://10.0.2.2:3000';
+const API = (
+  process.env.EXPO_PUBLIC_API_URL || 'https://morse-flight-backend.onrender.com'
+).replace(/\/+$/, '');
 
-// ============================================================================
+// ========================================
 // 3. HELPERS (questions now come from the server)
 // ============================================================================
 
@@ -393,28 +392,24 @@ function DriftingPlane() {
 
 /**
  * Home background: DAYTIME view from INSIDE the control tower.
+ * Top 60% = window (sky, airfield, runway in perspective, window frame).
+ * Bottom 40% = control desk with consoles + radar in the foreground.
+ *
+ * Want a real picture instead? Replace this whole component's body with:
+ *   <ImageBackground source={require('./assets/tower-interior.png')}
+ *     style={StyleSheet.absoluteFill} resizeMode="cover" pointerEvents="none" />
+ * (add ImageBackground to the react-native import). Nothing else changes.
  */
 function ControlTowerInteriorBackdrop() {
   const { width, height } = useWindowDimensions();
-
   return (
     <View
       pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        { backgroundColor: '#1B3140' },
-      ]}
+      style={[StyleSheet.absoluteFill, { backgroundColor: '#1B3140' }]}
     >
       <Image
-        source={require('./assets/towerportrait.png')}
-        style={{
-          width: width * 1.25,
-          height: height * 1.25,
-          position: 'absolute',
-          left: -width * 0.125,
-          top: -height * 0.125,
-        }}
-        resizeMode="cover"
+        source={require('./assets/towerinterior.png')}
+        style={{ width, height, resizeMode: 'cover' }}
       />
     </View>
   );
@@ -603,7 +598,8 @@ function GameFlightScene({
 // ============================================================================
 
 export default function App() {
-  const { height } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const isWideScreen = width >= 760;
 
   // Navigation State
   const [screen, setScreen] = useState<ScreenName>('login');
@@ -1015,6 +1011,7 @@ setScreen('game');
     setScreen('difficulty');
     if (id != null) {
       try {
+        // TODO(backend): confirm this route/method with your backend teammate
         await api(`/api/sessions/${id}/abandon`, { method: 'POST' });
       } catch {
         /* ignore: the player has already left the game */
@@ -1026,163 +1023,103 @@ setScreen('game');
   // RENDER SCREEN 1: PILOT LOGIN
   // ==========================================================================
   const renderLoginScreen = () => (
-  <View style={styles.loginScreen}>
-    {/* Full-screen animated airport background */}
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <AnimatedTowerArt />
-    </View>
+    <ScrollView contentContainerStyle={styles.loginScrollContainer} bounces={false}>
+      <View style={[styles.loginWrapper, isWideScreen && styles.loginWrapperWide]}>
+        <View style={[styles.loginPanel, isWideScreen && styles.loginPanelWide]}>
+          <DriftingPlane /> 
 
-    {/* Dark tint so the login panel and text remain readable */}
-    <View style={styles.loginBackdropTint} pointerEvents="none" />
-
-    <ScrollView
-      contentContainerStyle={styles.loginScrollContent}
-      keyboardShouldPersistTaps="handled"
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Glass-style login panel */}
-      <View style={styles.loginGlassPanel}>
-        <View style={styles.loginBrand}>
-          <Text style={styles.loginBrandIcon}>✈</Text>
           <Text style={styles.brandTitleTeal}>MORSE FLIGHT</Text>
-          <Text style={styles.loginMorseSubtitle}>
-            -- --- .-. ... . / ..-. .-.. .. --. .... -
-          </Text>
-          <Text style={styles.loginSubtitle}>PILOT LOGIN</Text>
-        </View>
+          <Text style={styles.loginSubtitle}>Pilot Login</Text>
 
-        <View style={styles.inputGroup}>
-          <Text style={styles.loginFieldLabel}>EMAIL ADDRESS</Text>
-          <View style={styles.loginInputWrap}>
-            <Ionicons name="mail-outline" size={19} color="#AFCBD5" />
+          <View style={styles.inputGroup}>
             <TextInput
-              style={styles.loginTextInput}
-              placeholder="Enter your email"
-              placeholderTextColor="#AFC0CA"
+              style={styles.pillInput}
+              placeholder="Email"
+              placeholderTextColor={COLORS.mutedText}
               autoCapitalize="none"
               keyboardType="email-address"
               value={email}
               onChangeText={setEmail}
             />
-          </View>
-
-          <Text style={styles.loginFieldLabel}>PASSWORD</Text>
-          <View style={styles.loginInputWrap}>
-            <Ionicons name="lock-closed-outline" size={19} color="#AFCBD5" />
             <TextInput
-              style={styles.loginTextInput}
-              placeholder="Enter your password"
-              placeholderTextColor="#AFC0CA"
+              style={styles.pillInput}
+              placeholder="Password"
+              placeholderTextColor={COLORS.mutedText}
               secureTextEntry
               value={password}
               onChangeText={setPassword}
             />
           </View>
-        </View>
-
-        {authError ? (
-          <Text style={styles.errorText}>{authError}</Text>
-        ) : null}
-
-        <TouchableOpacity
-          style={styles.primaryTealBtn}
-          onPress={handleLogin}
-          activeOpacity={0.85}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.primaryTealBtnText}>LOG IN</Text>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={styles.loginCreateAccount}
-          onPress={() => {
-            setAuthError('');
-            setRegisterModalVisible(true);
-          }}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.loginCreateText}>
-            New pilot? <Text style={styles.loginCreateHighlight}>Create an account</Text>
-          </Text>
-        </TouchableOpacity>
-
-        <View style={styles.loginDivider} />
-
-        <Text style={styles.loginFooter}>
-          TRANSMIT IN MORSE. GUIDE THE SKIES.
-        </Text>
-      </View>
-    </ScrollView>
-
-    {/* Registration modal remains functional */}
-    <Modal
-      visible={registerModalVisible}
-      transparent
-      animationType="fade"
-      onRequestClose={() => setRegisterModalVisible(false)}
-    >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalCard}>
-          <Text style={styles.modalTitle}>Create Pilot Account</Text>
-
-          <TextInput
-            style={styles.pillInput}
-            placeholder="Name"
-            placeholderTextColor={COLORS.mutedText}
-            value={regName}
-            onChangeText={setRegName}
-          />
-
-          <TextInput
-            style={styles.pillInput}
-            placeholder="Email"
-            placeholderTextColor={COLORS.mutedText}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            value={regEmail}
-            onChangeText={setRegEmail}
-          />
-
-          <TextInput
-            style={styles.pillInput}
-            placeholder="Password"
-            placeholderTextColor={COLORS.mutedText}
-            secureTextEntry
-            value={regPassword}
-            onChangeText={setRegPassword}
-          />
 
           {authError ? <Text style={styles.errorText}>{authError}</Text> : null}
 
-          <TouchableOpacity
-            style={styles.primaryTealBtn}
-            onPress={handleCreateAccount}
-            disabled={loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.primaryTealBtnText}>
-                REGISTER & ENTER TOWER
-              </Text>
-            )}
+          <TouchableOpacity style={styles.primaryTealBtn} onPress={handleLogin} activeOpacity={0.85} disabled={loading}>
+            <Text style={styles.primaryTealBtnText}>Login</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.outlineBtn, { marginTop: 10 }]}
-            onPress={() => setRegisterModalVisible(false)}
+            style={styles.outlineBtn}
+            onPress={() => setRegisterModalVisible(true)}
+            activeOpacity={0.85}
           >
-            <Text style={styles.outlineBtnText}>Cancel</Text>
+            <Text style={styles.outlineBtnText}>Create Account</Text>
           </TouchableOpacity>
+
+          <Text style={styles.flightTrailText}>• • • ─ ─ ─ • • •  ✈</Text>
+        </View>
+
+        <View style={[styles.loginArtPanel, isWideScreen && styles.loginArtPanelWide]}>
+          <AnimatedTowerArt compact={!isWideScreen} />
         </View>
       </View>
-    </Modal>
-  </View>
-);
+
+      <Modal visible={registerModalVisible} transparent animationType="fade">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Create Pilot Account</Text>
+            <TextInput
+              style={styles.pillInput}
+              placeholder="Name"
+              placeholderTextColor={COLORS.mutedText}
+              value={regName}
+              onChangeText={setRegName}
+            />
+            <TextInput
+              style={styles.pillInput}
+              placeholder="Email"
+              placeholderTextColor={COLORS.mutedText}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              value={regEmail}
+              onChangeText={setRegEmail}
+            />
+            <TextInput
+              style={styles.pillInput}
+              placeholder="Password"
+              placeholderTextColor={COLORS.mutedText}
+              secureTextEntry
+              value={regPassword}
+              onChangeText={setRegPassword}
+            />
+            {authError ? <Text style={styles.errorText}>{authError}</Text> : null}
+            <TouchableOpacity
+              style={styles.primaryTealBtn}
+              onPress={handleCreateAccount}
+              disabled={loading}
+            >
+              <Text style={styles.primaryTealBtnText}>Register & Enter Tower</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.outlineBtn, { marginTop: 10 }]}
+              onPress={() => setRegisterModalVisible(false)}
+            >
+              <Text style={styles.outlineBtnText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+    </ScrollView>
+  );
 
   // ==========================================================================
   // RENDER SCREEN 2: HOME / MAIN MENU (Inside ATC Tower Backdrop)
@@ -1248,8 +1185,8 @@ const renderHistoryModal = () => (
 
       <TouchableOpacity
         onPress={async () => {
+          await loadGameHistory();
           setHistoryModalVisible(true);
-          loadGameHistory();
         }}
         style={styles.topBarBtn}
         accessibilityLabel="Game history"
@@ -1264,7 +1201,7 @@ const renderHistoryModal = () => (
       </TouchableOpacity>
     </View>
 
-    <View style={styles.homeCenterContent} pointerEvents="box-none">
+    <View style={[styles.homeCenterContent, { paddingBottom: height * 0.3 }]}>
         <Text style={styles.morseTitleBanner}>-- --- .-. ... . / ..-. .-.. .. --. .... -</Text>
         <Text style={styles.homeMainTitle}>MORSE FLIGHT</Text>
         <Text style={styles.homeTagline}>Transmit in Morse. Guide the skies.</Text>
@@ -1285,7 +1222,36 @@ const renderHistoryModal = () => (
           <Text style={styles.goldActionBtnText}>EXIT</Text>
         </TouchableOpacity>
       </View>
-      {renderHistoryModal()}
+
+      <Modal visible={historyModalVisible} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Flight & Game History</Text>
+            <ScrollView style={{ maxHeight: 260, width: '100%' }}>
+              {gameHistory.map((item) => (
+                <View key={item.id} style={styles.historyRow}>
+                  <View>
+                    <Text style={styles.historyDiff}>{item.difficulty} Mode</Text>
+                    <Text style={styles.historyDate}>{item.date}</Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={styles.historyScore}>{item.score} pts</Text>
+                    <Text style={styles.historyDate}>
+                      {item.correctCount}/{item.totalQuestions} cleared
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+            <TouchableOpacity
+              style={[styles.primaryTealBtn, { marginTop: 14 }]}
+              onPress={() => setHistoryModalVisible(false)}
+            >
+              <Text style={styles.primaryTealBtnText}>Close</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 
@@ -1295,7 +1261,7 @@ const renderHistoryModal = () => (
  const renderDifficultyScreen = () => (
   <View style={styles.lvlScreen}>
     <Image
-      source={require('./assets/towerportrait.png')}
+      source={require('./assets/towerinterior.png')}
       style={styles.lvlBg}
       resizeMode="cover"
     />
@@ -1303,24 +1269,14 @@ const renderHistoryModal = () => (
     <View style={styles.lvlVeil} pointerEvents="none" />
 
     <View style={styles.topBar}>
-      <TouchableOpacity
-        onPress={() => setScreen('home')}
-        style={[styles.topBarBtn,
-            { flexDirection: 'row', alignItems: 'center', gap: 8 },
-          ]}
-        >
-       <Text style={[
-        styles.homeTopText,
-          { fontSize: 28, transform: [{ scaleX: -1 }] }
-        ]}>
-          ✈ 
-      </Text>
+      <TouchableOpacity onPress={() => setScreen('home')} style={styles.topBarBtn}>
+        <Text style={styles.homeTopText}>← Back</Text>
       </TouchableOpacity>
+      <Text style={styles.pilotBadge}>Tower Officer: {pilotName}</Text>
+      {renderWingsButton()}
+    </View>
 
-  <Text style={styles.pilotBadge}>Tower Officer: {pilotName}</Text>
-
-  {renderWingsButton()}
-</View>
+    {renderHistoryModal()}
 
     <ScrollView contentContainerStyle={styles.lvlContent}>
       <View style={styles.lvlColumn}>
@@ -1408,7 +1364,6 @@ const renderHistoryModal = () => (
         </View>
       </View>
     </Modal>
-    {renderHistoryModal()}
   </View>
 );
 
@@ -1447,12 +1402,7 @@ const renderGameScreen = () => {
           onPress={() => setAbandonVisible(true)}
           style={styles.topBarBtn}
         >
-        <Text style={[
-          styles.homeTopText,
-          { fontSize: 28, transform: [{ scaleX: -1 }] }
-        ]}>
-         ✈
-        </Text>
+          <Text style={styles.whiteNavText}>← Back</Text>
         </TouchableOpacity>
 
         <Text style={styles.gDifficultyTag}>
@@ -1811,137 +1761,75 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.navyDark,
   },
 
-    // --- SCREEN 1: MOBILE LOGIN ---
-  loginScreen: {
-    flex: 1,
-    backgroundColor: '#102533',
-    overflow: 'hidden',
-  },
-  loginBackdropTint: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(5, 17, 29, 0.38)',
-  },
-  loginScrollContent: {
+  // --- SCREEN 1: LOGIN ---
+  loginScrollContainer: {
     flexGrow: 1,
+    backgroundColor: COLORS.navyDark,
+  },
+  loginWrapper: {
+    flex: 1,
+    flexDirection: 'column',
+  },
+  loginWrapperWide: {
+    flexDirection: 'row',
+  },
+  loginPanel: {
+    flex: 1,
+    backgroundColor: COLORS.navyDark,
+    paddingHorizontal: 28,
+    paddingVertical: 32,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 22,
-    paddingVertical: 35,
+    overflow: 'hidden',   // new
   },
-  loginGlassPanel: {
-    width: '100%',
-    maxWidth: 420,
-    backgroundColor: 'rgba(12, 31, 46, 0.84)',
-    borderWidth: 1,
-    borderColor: 'rgba(120, 205, 210, 0.55)',
-    borderRadius: 25,
-    paddingHorizontal: 23,
-    paddingVertical: 28,
-    alignItems: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
-    elevation: 12,
+  loginPanelWide: {
+    flex: 0.45,
   },
-  loginBrand: {
-    alignItems: 'center',
-    marginBottom: 27,
+  loginArtPanel: {
+    minHeight: 260,
+    backgroundColor: COLORS.skyBlue,
+    overflow: 'hidden',
   },
-  loginBrandIcon: {
-    fontSize: 38,
-    color: '#65D4D0',
-    marginBottom: 3,
+  loginArtPanelWide: {
+    flex: 0.55,
+    minHeight: '100%',
   },
   driftingPlane: {
   position: 'absolute',
-  top: '48%',
+  top: '27%',
   left: 0,
   fontSize: 46,
-  color: '#65D4D0',
-  zIndex: 10,
-  opacity: 0.9,
-  textShadowColor: 'rgba(101, 212, 208, 0.5)',
-  textShadowOffset: { width: 0, height: 2 },
-  textShadowRadius: 6,
+  color: COLORS.teal,
 },
   brandTitleTeal: {
-    fontSize: 29,
-    fontWeight: '900',
-    color: '#65D4D0',
-    letterSpacing: 2,
+    fontSize: 32,
+    fontWeight: '800',
+    color: COLORS.teal,
+    letterSpacing: 1.5,
     textAlign: 'center',
   },
-  loginMorseSubtitle: {
-    color: '#A9D8DC',
-    fontSize: 9,
-    letterSpacing: 2,
-    marginTop: 7,
-  },
   loginSubtitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    letterSpacing: 3,
-    marginTop: 17,
+    fontSize: 20,
+    fontWeight: '700',
+    color: COLORS.white,
+    marginTop: 8,
+    marginBottom: 22,
   },
   inputGroup: {
     width: '100%',
-    gap: 10,
+    maxWidth: 340,
+    gap: 14,
     marginBottom: 18,
   },
-  loginFieldLabel: {
-    color: '#C3D9E0',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.5,
-    marginTop: 5,
-  },
-  loginInputWrap: {
-    minHeight: 53,
+  pillInput: {
     width: '100%',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 11,
-    backgroundColor: 'rgba(255,255,255,0.10)',
-    borderWidth: 1,
-    borderColor: 'rgba(190,225,230,0.24)',
-    borderRadius: 13,
-    paddingHorizontal: 15,
-  },
-  loginTextInput: {
-    flex: 1,
-    color: '#FFFFFF',
+    backgroundColor: COLORS.slateInput,
+    color: COLORS.white,
+    borderRadius: 24,
+    paddingHorizontal: 20,
+    paddingVertical: 13,
     fontSize: 15,
-    paddingVertical: 12,
-  },
-  loginCreateAccount: {
-    paddingVertical: 17,
-  },
-  loginCreateText: {
-    color: '#D2E1E6',
-    fontSize: 13,
-  },
-  loginCreateHighlight: {
-    color: '#65D4D0',
-    fontWeight: '800',
-  },
-  loginDivider: {
-    height: 1,
-    width: '75%',
-    backgroundColor: 'rgba(255,255,255,0.17)',
-    marginBottom: 13,
-  },
-  loginFooter: {
-    color: '#9DBAC5',
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 1.3,
-    textAlign: 'center',
+    fontWeight: '600',
   },
   errorText: {
     color: COLORS.gold,
@@ -1949,19 +1837,6 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     textAlign: 'center',
   },
-  pillInput: {
-  width: '100%',
-  minHeight: 52,
-  backgroundColor: 'rgba(255,255,255,0.10)',
-  borderWidth: 1,
-  borderColor: 'rgba(190,225,230,0.3)',
-  borderRadius: 14,
-  paddingHorizontal: 16,
-  paddingVertical: 12,
-  color: '#FFFFFF',
-  fontSize: 15,
-  marginBottom: 12,
-},
   primaryTealBtn: {
     width: '100%',
     maxWidth: 340,
@@ -2154,24 +2029,9 @@ const styles = StyleSheet.create({
   // --- SCREEN 2: HOME / ATC TOWER INTERIOR ---
   homeContainer: {
     flex: 1,
-    width: '100%',
     backgroundColor: '#6DB9EE',
-    position: 'relative',
-    overflow: 'hidden',
+    justifyContent: 'space-between',
   },
-  homeCenterContent: {
-    position: 'absolute',
-    top: -55,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: '100%',
-    paddingHorizontal: 24,
-    zIndex: 1,
-  },
-
   interiorBackdrop: {
     justifyContent: 'space-between',
   },
@@ -2463,10 +2323,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'android' ? 32 : 24,
+    paddingTop: Platform.OS === 'android' ? 16 : 10,
     paddingBottom: 8,
     zIndex: 10,
-    elevation: 10,
   },
   topBarBtn: {
     paddingVertical: 6,
@@ -2526,6 +2385,13 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '8deg' }],
   },
 
+  homeCenterContent: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    zIndex: 10,
+  },
   morseTitleBanner: {
     fontSize: 15,
     fontWeight: '800',
@@ -2640,54 +2506,16 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
   },
 
-  lvlScreen: { 
-    flex: 1, 
-    backgroundColor: '#1B3140' 
-  },
-  lvlBg: { 
-    position: 'absolute', 
-    top: 0, left: 0, 
-    width: '100%', 
-    height: '100%' 
-  },
-
+    lvlScreen: { flex: 1, backgroundColor: '#1B3140' },
+  lvlBg: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
   lvlVeil: {
-  position: 'absolute', 
-  top: 0, 
-  left: 0, 
-  width: '100%', 
-  height: '100%',
+  position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
   backgroundColor: 'rgba(11,18,32,0.45)',
 },
-
-  lvlContent: { 
-    flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 30, 
-  },
-
-  lvlColumn: { 
-    width: '100%',
-    maxWidth: 520,
-    alignItems: 'center',
-  },
-
-  lvlWelcome: { 
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '700' 
-  },
-
-  lvlIntro: { 
-    color: 'rgba(255,255,255,0.7)', 
-    marginTop: 4, 
-    marginBottom: 16, 
-    lineHeight: 20 
-  },
-
+  lvlContent: { padding: 16, paddingBottom: 32, alignItems: 'center' },
+  lvlColumn: { width: '100%'},
+  lvlWelcome: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },
+  lvlIntro: { color: 'rgba(255,255,255,0.7)', marginTop: 4, marginBottom: 16, lineHeight: 20 },
   lvlPanel: {
     flexDirection: 'row',
     gap: 12,
@@ -2697,99 +2525,40 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.1)',
     padding: 16,
   },
-  lvlKeyHint: { 
-    flex: 1, 
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    gap: 6 
-  },
-
+  lvlKeyHint: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   lvlKeyBox: {
     width: 28, height: 28, borderRadius: 6,
     backgroundColor: '#1B3050', borderWidth: 1, borderColor: '#FFB300',
     alignItems: 'center', justifyContent: 'center',
   },
-  lvlKeyChar: { 
-    color: '#FFB300', 
-    fontWeight: '700' 
-  },
-
-  lvlKeyLabel: { 
-    color: 'rgba(255,255,255,0.7)', 
-    fontSize: 11, 
-    flexShrink: 1 
-  },
-
-  lvlSectionLabel: { 
-    color: '#4FC3F7', 
-    letterSpacing: 2, 
-    marginTop: 20, 
-    marginBottom: 10 
-  },
-
+  lvlKeyChar: { color: '#FFB300', fontWeight: '700' },
+  lvlKeyLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 11, flexShrink: 1 },
+  lvlSectionLabel: { color: '#4FC3F7', letterSpacing: 2, marginTop: 20, marginBottom: 10 },
   lvlCard: {
     flexDirection: 'row', alignItems: 'center',
     backgroundColor: '#14233B', borderRadius: 16, borderWidth: 1,
     padding: 16, marginBottom: 12,
   },
   lvlIconCircle: {
-    width: 52, height: 52, 
-    borderRadius: 26,
-    alignItems: 'center', 
-    justifyContent: 'center', 
-    marginRight: 14,
+    width: 52, height: 52, borderRadius: 26,
+    alignItems: 'center', justifyContent: 'center', marginRight: 14,
   },
-
-  lvlCardTitle: { 
-    fontSize: 18, 
-    fontWeight: '700', 
-    letterSpacing: 1.5 
-  },
-  lvlCardSub: { 
-    color: 'rgba(255,255,255,0.7)', 
-    fontSize: 13, 
-    marginTop: 2 
-  },
-
+  lvlCardTitle: { fontSize: 18, fontWeight: '700', letterSpacing: 1.5 },
+  lvlCardSub: { color: 'rgba(255,255,255,0.7)', fontSize: 13, marginTop: 2 },
   lvlRefBtn: {
-    height: 48, 
-    borderRadius: 24, 
-    borderWidth: 1, 
-    borderColor: '#FFB300',
-    flexDirection: 'row', 
-    alignItems: 'center', 
-    justifyContent: 'center',
+    height: 48, borderRadius: 24, borderWidth: 1, borderColor: '#FFB300',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 8, marginTop: 12,
   },
-  lvlRefBtnText: { 
-    color: '#FFB300' 
-  },
-
-  lvlMorseGrid: { 
-    flexDirection: 'row', 
-    flexWrap: 'wrap', 
-    gap: 8, 
-    justifyContent: 'center' },
-
+  lvlRefBtnText: { color: '#FFB300' },
+  lvlMorseGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' },
   lvlMorseCell: {
-    width: '30%', 
-    backgroundColor: '#1B3050', 
-    borderRadius: 12,
-    borderWidth: 1, 
-    borderColor: 'rgba(255,255,255,0.1)',
+    width: '30%', backgroundColor: '#1B3050', borderRadius: 12,
+    borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)',
     paddingVertical: 8, alignItems: 'center',
   },
-  lvlMorseLetter: { 
-    color: '#FFFFFF', 
-    fontSize: 20, 
-    fontWeight: '700' 
-  },
-
-  lvlMorseCode: { 
-    color: '#4FC3F7', 
-    fontSize: 16, 
-    letterSpacing: 3 
-  },
+  lvlMorseLetter: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
+  lvlMorseCode: { color: '#4FC3F7', fontSize: 16, letterSpacing: 3 },
 
   // --- SCREEN 4: GAMEPLAY ---
   scoreBadge: {
