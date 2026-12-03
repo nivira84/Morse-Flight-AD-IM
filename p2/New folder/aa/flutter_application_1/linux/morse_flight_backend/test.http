@@ -1,0 +1,207 @@
+
+@baseUrl = http://localhost:3000
+@token = PASTE_LOGIN_TOKEN_HERE
+@sessionId = 1
+
+### Check Server
+GET {{baseUrl}}/
+
+### Check Database Connection
+GET {{baseUrl}}/health
+
+### Get All Difficulty Levels
+GET {{baseUrl}}/api/levels
+
+### Get All Morse Letters
+GET {{baseUrl}}/api/morse-letters
+
+### Register a New Player
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "player_one",
+    "email": "playerone@morseflight.com",
+    "password": "morseflight123"
+}
+
+### Login an Existing Player
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "playerone@morseflight.com",
+    "password": "morseflight123"
+}
+
+### Login Another Existing Player
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "sazthecozy@gmail.com",
+    "password": "ENTER_ACCOUNT_PASSWORD"
+}
+
+### Login With Incorrect Password
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+    "email": "playerone@morseflight.com",
+    "password": "wrongpassword123"
+}
+
+### Test Registration With Missing Fields
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "",
+    "email": "",
+    "password": ""
+}
+
+### Test Duplicate Email Registration
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+    "username": "another_player",
+    "email": "playerone@morseflight.com",
+    "password": "Password123!"
+}
+
+### Create Game Session Without Authentication
+POST {{baseUrl}}/api/sessions
+Content-Type: application/json
+
+{
+    "level_id": 1
+}
+
+### Create Game Session With Authentication
+POST {{baseUrl}}/api/sessions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "level_id": 1
+}
+
+### Create Medium Game Session
+POST {{baseUrl}}/api/sessions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "level_id": 2
+}
+
+### Create Hard Game Session
+POST {{baseUrl}}/api/sessions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "level_id": 3
+}
+
+### Submit Answer - Question 1
+POST {{baseUrl}}/api/sessions/{{sessionId}}/answer
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "-.-. / .--."
+}
+
+### Submit Answer - Question 2 (Incorrect)
+POST {{baseUrl}}/api/sessions/{{sessionId}}/answer
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "question_number": 2,
+    "player_answer": ".- / .-"
+}
+
+### Submit Duplicate Answer
+POST {{baseUrl}}/api/sessions/{{sessionId}}/answer
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "-.-. / .--."
+}
+
+### Test Invalid Question Number
+POST {{baseUrl}}/api/sessions/{{sessionId}}/answer
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "question_number": 6,
+    "player_answer": "-... / -"
+}
+
+### Test Invalid Morse Characters
+POST {{baseUrl}}/api/sessions/{{sessionId}}/answer
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": "ABC123"
+}
+
+### Test Invalid Session ID
+POST {{baseUrl}}/api/sessions/abc/answer
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": ".-"
+}
+
+### Retrieve Game Results
+GET {{baseUrl}}/api/sessions/{{sessionId}}/results
+Authorization: Bearer {{token}}
+
+### Abandon Game Session
+PATCH {{baseUrl}}/api/sessions/{{sessionId}}/abandon
+Authorization: Bearer {{token}}
+
+### Test Invalid Level ID
+POST {{baseUrl}}/api/sessions
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "level_id": 999
+}
+
+### Test Accessing Another Player's Results
+GET {{baseUrl}}/api/sessions/3/results
+Authorization: Bearer {{token}}
+
+### Test Submitting Answer To Another Player's Session
+POST {{baseUrl}}/api/sessions/3/answer
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "question_number": 1,
+    "player_answer": ".-"
+}
+
+### Test Abandoning Another Player's Session
+PATCH {{baseUrl}}/api/sessions/3/abandon
+Authorization: Bearer {{token}}
+
+### Get Player Statistics and Game History
+GET {{baseUrl}}/api/sessions/my-sessions
+Authorization: Bearer {{token}}

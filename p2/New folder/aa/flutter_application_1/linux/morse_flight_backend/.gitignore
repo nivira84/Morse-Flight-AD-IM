@@ -1,0 +1,8 @@
+# Environment variables and secrets
+.env
+
+# Dependencies
+node_modules/
+
+# Log files
+*.log
