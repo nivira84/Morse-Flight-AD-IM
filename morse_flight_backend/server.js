@@ -223,23 +223,24 @@ app.post('/api/sessions', authenticateToken, async (req, res) => {
     });
 
 // POST: Submit an answer
+
 app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res) => {
     let transactionStarted = false;
+    let connection = null;
+
     try {
         const { session_id } = req.params;
         const { question_number, player_answer } = req.body;
 
-        // Validate session ID
         const numericSessionId = Number(session_id);
 
-        if (
-            !Number.isInteger(numericSessionId) ||
-            numericSessionId <= 0
-        ) {
-    return res.status(400).json({
-        message: 'Invalid session ID.'
-    });
-}
+        // Validate session ID
+        if (!Number.isInteger(numericSessionId) || numericSessionId <= 0) {
+            return res.status(400).json({
+                message: 'Invalid session ID.'
+            });
+        }
+
         // Validate input
         if (
             question_number === undefined ||
@@ -261,7 +262,7 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
             return res.status(400).json({
                 message: 'Invalid question number.'
             });
-        }       
+        }
 
         // Validate player answer
         if (
@@ -275,8 +276,7 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
 
         // Normalize player answer
         const normalizedAnswer = player_answer.trim()
-            ?  player_answer
-                .trim()
+            ? player_answer.trim()
                 .split('/')
                 .map(group => group.trim())
                 .join(' / ')
@@ -285,7 +285,7 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
                 .join(' ')
             : '';
 
-        // Validate Morse code format only when an answer is provided
+        // Validate Morse code format
         if (normalizedAnswer !== '') {
             const morseGroups = normalizedAnswer.split('/');
 
@@ -300,31 +300,35 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
                 );
             });
 
-             if (
+            if (
                 !isValidMorse ||
-                (!normalizedAnswer.includes('.') && !normalizedAnswer.includes('-'))
+                (!normalizedAnswer.includes('.') &&
+                 !normalizedAnswer.includes('-'))
             ) {
                 return res.status(400).json({
                     message: 'Invalid Morse code format. Use dots, dashes, and forward slashes only.'
-             });
+                });
             }
         }
 
-        // Start database transaction
-        await promiseDb.beginTransaction();
+        // Get a dedicated database connection
+        connection = await promiseDb.getConnection();
+
+        // Start transaction
+        await connection.beginTransaction();
         transactionStarted = true;
 
         // Check if game session exists
-        const [sessions] = await promiseDb.execute(
+        const [sessions] = await connection.execute(
             `SELECT session_id, status
-            FROM game_sessions
-            WHERE session_id = ? AND player_id = ?
-            FOR UPDATE`,
-            [session_id, req.user.player_id]
+             FROM game_sessions
+             WHERE session_id = ? AND player_id = ?
+             FOR UPDATE`,
+            [numericSessionId, req.user.player_id]
         );
 
         if (sessions.length === 0) {
-            await promiseDb.rollback();
+            await connection.rollback();
             transactionStarted = false;
 
             return res.status(404).json({
@@ -332,9 +336,9 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
             });
         }
 
-        // Check if game session is still active
+        // Check if session is active
         if (sessions[0].status !== 'In Progress') {
-            await promiseDb.rollback();
+            await connection.rollback();
             transactionStarted = false;
 
             return res.status(400).json({
@@ -342,8 +346,8 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
             });
         }
 
-        // Check if question belongs to this session
-        const [questions] = await promiseDb.execute(
+        // Check if question belongs to session
+        const [questions] = await connection.execute(
             `SELECT
                 sq.session_question_id,
                 sq.question_id,
@@ -364,11 +368,11 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
                 sq.session_question_id,
                 sq.question_id,
                 sq.player_answer`,
-            [session_id, question_number]
+            [numericSessionId, question_number]
         );
 
         if (questions.length === 0) {
-            await promiseDb.rollback();
+            await connection.rollback();
             transactionStarted = false;
 
             return res.status(404).json({
@@ -376,9 +380,9 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
             });
         }
 
-        // Check if question has already been answered
+        // Check if already answered
         if (questions[0].player_answer !== null) {
-            await promiseDb.rollback();
+            await connection.rollback();
             transactionStarted = false;
 
             return res.status(400).json({
@@ -386,12 +390,12 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
             });
         }
 
-        // Compare player's answer with the correct Morse answer
+        // Compare answers
         const isCorrect =
             normalizedAnswer === questions[0].correct_answer;
 
-        // Save player's answer
-        await promiseDb.execute(
+        // Save answer
+        await connection.execute(
             `UPDATE session_questions
              SET player_answer = ?,
                  is_correct = ?,
@@ -404,60 +408,59 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
             ]
         );
 
-        // Update game session score
+        // Update score
         if (isCorrect) {
-            await promiseDb.execute(
+            await connection.execute(
                 `UPDATE game_sessions
                  SET score = score + 1,
                      correct_answers = correct_answers + 1
                  WHERE session_id = ?`,
-                [session_id]
+                [numericSessionId]
             );
         } else {
-            await promiseDb.execute(
+            await connection.execute(
                 `UPDATE game_sessions
                  SET incorrect_answers = incorrect_answers + 1
                  WHERE session_id = ?`,
-                [session_id]
+                [numericSessionId]
             );
         }
 
         // Count answered questions
-        const [answerCounts] = await promiseDb.execute(
+        const [answerCounts] = await connection.execute(
             `SELECT COUNT(*) AS answered_count
              FROM session_questions
              WHERE session_id = ?
              AND player_answer IS NOT NULL`,
-            [session_id]
+            [numericSessionId]
         );
 
         const sessionCompleted =
             answerCounts[0].answered_count === 5;
 
-        // Mark session as completed if all questions are answered
+        // Complete session if all questions are answered
         if (sessionCompleted) {
-            await promiseDb.execute(
+            await connection.execute(
                 `UPDATE game_sessions
                  SET status = 'Completed',
                      date_completed = CURRENT_TIMESTAMP
                  WHERE session_id = ?`,
-                [session_id]
+                [numericSessionId]
             );
         }
 
-        // Get updated game session details
-        const [updatedSession] = await promiseDb.execute(
+        // Get updated session details
+        const [updatedSession] = await connection.execute(
             `SELECT score, correct_answers, incorrect_answers, status
              FROM game_sessions
              WHERE session_id = ?`,
-            [session_id]
+            [numericSessionId]
         );
 
-        // Commit successful transaction
-        await promiseDb.commit();
+        // Commit transaction
+        await connection.commit();
         transactionStarted = false;
 
-        // Send answer result
         res.json({
             message: 'Answer submitted successfully!',
             is_correct: isCorrect,
@@ -468,10 +471,12 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
         });
 
     } catch (error) {
-        // Roll back transaction if something fails
-        if (transactionStarted) {
-            await promiseDb.rollback();
-            transactionStarted = false;
+        if (transactionStarted && connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Transaction rollback failed:', rollbackError);
+            }
         }
 
         console.error('Error submitting answer:', error);
@@ -479,8 +484,14 @@ app.post('/api/sessions/:session_id/answer', authenticateToken, async (req, res)
         res.status(500).json({
             message: 'Failed to submit answer.'
         });
+
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
+
 
 // GET: Retrieve game session results
 app.get('/api/sessions/:session_id/results', authenticateToken, async (req, res) => {
@@ -562,10 +573,12 @@ app.get('/api/sessions/:session_id/results', authenticateToken, async (req, res)
     }
 });
 
+
 // PATCH: Abandon a game session
 
 app.patch('/api/sessions/:session_id/abandon', authenticateToken, async (req, res) => {
     let transactionStarted = false;
+    let connection = null;
 
     try {
         const { session_id } = req.params;
@@ -582,21 +595,24 @@ app.patch('/api/sessions/:session_id/abandon', authenticateToken, async (req, re
             });
         }
 
+        // Get a dedicated database connection
+        connection = await promiseDb.getConnection();
+
         // Start database transaction
-        await promiseDb.beginTransaction();
+        await connection.beginTransaction();
         transactionStarted = true;
 
         // Check if session exists and lock the row
-        const [sessions] = await promiseDb.execute(
+        const [sessions] = await connection.execute(
             `SELECT session_id, status
              FROM game_sessions
              WHERE session_id = ? AND player_id = ?
              FOR UPDATE`,
-            [session_id, req.user.player_id]
+            [numericSessionId, req.user.player_id]
         );
 
         if (sessions.length === 0) {
-            await promiseDb.rollback();
+            await connection.rollback();
             transactionStarted = false;
 
             return res.status(404).json({
@@ -606,7 +622,7 @@ app.patch('/api/sessions/:session_id/abandon', authenticateToken, async (req, re
 
         // Check if session is still active
         if (sessions[0].status !== 'In Progress') {
-            await promiseDb.rollback();
+            await connection.rollback();
             transactionStarted = false;
 
             return res.status(400).json({
@@ -615,15 +631,15 @@ app.patch('/api/sessions/:session_id/abandon', authenticateToken, async (req, re
         }
 
         // Mark session as abandoned
-        await promiseDb.execute(
+        await connection.execute(
             `UPDATE game_sessions
              SET status = 'Abandoned'
              WHERE session_id = ? AND player_id = ?`,
-            [session_id, req.user.player_id]
+            [numericSessionId, req.user.player_id]
         );
 
-        // Commit successful transaction
-        await promiseDb.commit();
+        // Commit transaction
+        await connection.commit();
         transactionStarted = false;
 
         res.json({
@@ -633,10 +649,12 @@ app.patch('/api/sessions/:session_id/abandon', authenticateToken, async (req, re
         });
 
     } catch (error) {
-        // Roll back transaction if something fails
-        if (transactionStarted) {
-            await promiseDb.rollback();
-            transactionStarted = false;
+        if (transactionStarted && connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Transaction rollback failed:', rollbackError);
+            }
         }
 
         console.error('Error abandoning game session:', error);
@@ -644,6 +662,11 @@ app.patch('/api/sessions/:session_id/abandon', authenticateToken, async (req, re
         res.status(500).json({
             message: 'Failed to abandon game session.'
         });
+
+    } finally {
+        if (connection) {
+            connection.release();
+        }
     }
 });
 
