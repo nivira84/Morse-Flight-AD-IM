@@ -15,6 +15,7 @@ const { generateQuestions } = require('./utils/questionGenerator');
 const app = express();
 
 // Middleware
+const express = require("express");
 const cors = require("cors");
 
 app.use(cors({
