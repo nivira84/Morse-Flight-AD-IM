@@ -474,7 +474,9 @@ function GameFlightScene({
   large?: boolean;
 }) {
   const native = Platform.OS !== 'web';
-  const sceneHeight = large ? 280 : 260;
+  const { height: windowHeight } = useWindowDimensions();
+  const sceneHeight =
+  windowHeight < 760 ? 105 : large ? 280 : 260;
   const arrive = useRef(new Animated.Value(0)).current;
   const leave = useRef(new Animated.Value(0)).current;
   const [w, setW] = useState<number>(320);
