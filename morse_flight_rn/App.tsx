@@ -2546,7 +2546,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   homeMainTitle: {
-    fontSize: 42,
+    fontSize: 38,
     fontWeight: '900',
     color: '#0A161F',
     letterSpacing: 1.5,
