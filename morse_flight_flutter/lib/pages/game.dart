@@ -988,16 +988,28 @@ class _GameScreenState extends State<GameScreen> {
               children: [
                 _topBar(),
                 Expanded(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 900),
-                        child: _content(),
-                      ),
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final contentWidth = math.min(
+                        constraints.maxWidth - 32,
+                        900.0,
+                      );
+
+                      return ClipRect(
+                        child: Center(
+                          child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                         alignment: Alignment.topCenter,
+                        child: SizedBox(
+                      width: contentWidth,
+                    child: _content(),
+                   ),
                   ),
                 ),
+              );
+            },
+          ),
+          ),
               ],
             ),
           ),
