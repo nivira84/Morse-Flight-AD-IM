@@ -19,6 +19,7 @@ app.use(cors({
     origin: [
         'https://morseflight.onrender.com',
         'https://morseflightweb.onrender.com',
+        'https://morseflightmob.onrender.com',
         'http://localhost:3000',
         'http://localhost:8081'
     ]
