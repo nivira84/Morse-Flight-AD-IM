@@ -525,15 +525,15 @@ class _GameScreenState extends State<GameScreen> {
   int _timeLimitFor() {
     final name = session.levelName.toLowerCase();
 
-    if (name.contains('easy')) return 35;
-    if (name.contains('medium') || name.contains('normal')) return 30;
-    if (name.contains('hard') || name.contains('difficult')) return 20;
+    if (name.contains('easy')) return 25;
+    if (name.contains('medium') || name.contains('normal')) return 15;
+    if (name.contains('hard') || name.contains('difficult')) return 10;
 
     final letters = questions.isEmpty ? 3 : questions.first.letters.length;
 
-    if (letters <= 2) return 35;
-    if (letters == 3) return 30;
-    return 20;
+    if (letters <= 2) return 25;
+    if (letters == 3) return 15;
+    return 10;
   }
 
   String get _levelLabel {
