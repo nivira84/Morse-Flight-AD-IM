@@ -474,9 +474,19 @@ function GameFlightScene({
   large?: boolean;
 }) {
   const native = Platform.OS !== 'web';
-  const { height: windowHeight } = useWindowDimensions();
-  const sceneHeight =
-  windowHeight < 760 ? 105 : large ? 280 : 260;
+  const { width: windowWidth, height: windowHeight } =
+  useWindowDimensions();
+
+const isMobileWeb =
+  Platform.OS === 'web' && windowWidth < 600;
+
+const sceneHeight = isMobileWeb
+  ? 145
+  : windowHeight < 760
+    ? 105
+    : large
+      ? 280
+      : 260;
   const arrive = useRef(new Animated.Value(0)).current;
   const leave = useRef(new Animated.Value(0)).current;
   const [w, setW] = useState<number>(320);
@@ -1463,13 +1473,14 @@ const renderGameScreen = () => {
       {/* MAIN GAME CONTENT */}
       <View
         style={{
-            flex: 1,
-            alignItems: 'center',
-            paddingHorizontal: 16,
-            paddingTop: 8,
-            paddingBottom: 8,
+          flex: 1,
+          alignItems: 'center',
+          paddingHorizontal: 12,
+          paddingTop: 3,
+          paddingBottom: 3,
         }}
->
+      >
+
         <View style={styles.gColumnStack}>
 
           {/* 1. TIMER AND SCORE */}
@@ -3014,14 +3025,16 @@ const styles = StyleSheet.create({
   gRunwayDash: { width: 12, height: 3, borderRadius: 2 },
   gPlane: { position: 'absolute', left: 0, bottom: 14 },
   gPlaneGlyph: { fontSize: 38, lineHeight: 44, color: '#FFFFFF' },
+
   gPanel: {
-    backgroundColor: GAME.panel,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: GAME.border,
-    padding: 18,
-    marginBottom: 8,
-  },
+  backgroundColor: GAME.panel,
+  borderRadius: 14,
+  borderWidth: 1,
+  borderColor: GAME.border,
+  padding: 12,
+  marginBottom: 5,
+},
+
   gPanelTitle: {
     color: GAME.gold,
     fontSize: 10,
@@ -3071,10 +3084,11 @@ gOutlineText: { color: GAME.gold, fontWeight: '800', fontSize: 14},
 gTransmitBtn: {
   backgroundColor: GAME.green,
   borderRadius: 18,
-  paddingVertical: 14,
+  paddingVertical: 10,
   alignItems: 'center',
-  marginBottom: 10,
+  marginBottom: 4,
 },
+
 gTransmitText: { color: '#0B1220', fontWeight: '900', letterSpacing: 2, fontSize: 16 },
 
 gRefTitle: {
@@ -3186,12 +3200,12 @@ gRefCode: { color: GAME.blue, fontWeight: '700', letterSpacing: 1.5, fontSize: 1
     fontWeight: '900',
     marginVertical: 6,
   },
-  gColumnStack: {
+ gColumnStack: {
   width: '100%',
   maxWidth: 900,
   flex: 1,
   justifyContent: 'flex-start',
   alignSelf: 'center',
-  gap: 7,
+  gap: 4,
 },
 });
