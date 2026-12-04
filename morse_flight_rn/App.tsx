@@ -130,7 +130,7 @@ const DIFFICULTIES: DifficultyConfig[] = [
     lettersCount: 2,
     morseHint: '. .- ... -.--', // EASY
     pointsPerQuestion: 10,
-    timeLimit: 35,
+    timeLimit: 25,
   },
   {
     key: 'normal',
@@ -138,7 +138,7 @@ const DIFFICULTIES: DifficultyConfig[] = [
     lettersCount: 3,
     morseHint: '-. --- .-. -- .- .-..', // NORMAL
     pointsPerQuestion: 20,
-    timeLimit: 30,
+    timeLimit: 15,
   },
   {
     key: 'difficult',
@@ -146,7 +146,7 @@ const DIFFICULTIES: DifficultyConfig[] = [
     lettersCount: 5,
     morseHint: '-.. .. ..-. ..-. .. -.-. ..- .-.. -', // DIFFICULT
     pointsPerQuestion: 30,
-    timeLimit: 20,
+    timeLimit: 10,
   },
 ];
 
